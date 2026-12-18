@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+label { @apply min-w-0 text-sm font-semibold; }
+input { @apply mt-1.5 block w-full min-w-0 rounded-lg border border-[#cdd8cf] px-3 py-2.5 font-normal focus:outline-2 focus:outline-emerald-700; }
+@theme {
+    --color-forest: #123f37;
+    --color-muted: #5a706a;
+}
+[hidden] { display: none !important; }
+button { cursor: pointer; }
+h2 { @apply text-2xl font-semibold tracking-tight; }
+.nav-item { @apply flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium text-[#d2e3dd] hover:bg-white/10; }
+.nav-item[aria-current] { @apply bg-[#28594e] text-white; }
+.nav-item[aria-current] svg { color: #ffb66d; }
+.banner {
+    @apply relative isolate overflow-hidden rounded-3xl bg-forest px-6 py-9 text-white sm:px-10 sm:py-12;
+}
+.banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/serra.svg') no-repeat right center / auto 100%;
+    z-index: -1;
+}
+@media(max-width: 1279px) {
+    .banner::before { background-position: right -90px center; mask-image: linear-gradient(to right,transparent 15%,black 60%); }
+}
+@media(max-width: 680px) {
+    .banner::before { background-position: right -50px center; opacity: .38; }
+}
+.primary { @apply inline-flex items-center gap-2 rounded-xl bg-[#ffad63] px-5 py-3 text-sm font-semibold text-[#183a31] hover:bg-[#ffc082]; }
+dialog { @apply m-auto w-[min(92vw,30rem)] rounded-2xl bg-white p-6 text-forest shadow-xl; }
+dialog::backdrop { background: #082e28a8; }
+#days > * { @apply py-2; }
+#fee-simulator input[aria-invalid="true"] { @apply border-red-700 bg-red-50; }
+.dash-panel { @apply min-w-0 rounded-2xl border border-black/10 bg-white p-5 sm:p-6; }
+.dash-panel h2 { @apply text-xl; }
+.dash-link { @apply text-sm font-semibold text-[#216753] hover:underline; }
+.dashboard-banner { @apply py-7 sm:py-8; }
+.dashboard-banner::before { mask-image: linear-gradient(to right,transparent 25%,black 76%); }
+.finance-select { @apply mt-1.5 block w-full max-w-full rounded-lg border border-black/20 bg-white p-2.5 text-sm font-normal; }
+
+.statement-scroll { @apply mt-4 overflow-x-auto; }
+.statement table { @apply w-full text-left text-sm; }
+.statement th, .statement td { @apply border-b border-black/10 px-2 py-3 align-top; }
+.statement th { @apply bg-[#eef4ef] text-xs; }
+.statement td { min-width: 7rem; overflow-wrap: anywhere; }
+.statement small { @apply mt-1 block text-xs; }
+#registration-sheet:has([value="servo"]:checked) [data-profile="campista"],
+#registration-sheet:has([value="campista"]:checked) [data-profile="servo"] { display: none; }
+@media print {
+    body:has(#registration-sheet) { background: white; color: black; }
+    body:has(#registration-sheet) aside, body:has(#registration-sheet) header,
+    #registration-sheet .banner::before, #sheet-fields input, #sheet-fields select { display: none; }
+    body:has(#registration-sheet) > div { margin: 0; }
+    main:has(#registration-sheet), #registration-sheet article, #registration-sheet .banner {
+        margin: 0; padding: 0; border: none; background: white; color: black; border-radius: 0;
+    }
+    #registration-sheet .banner h2 { font-size: 16pt; }
+    #sheet-fields section { padding: 3mm 0; break-inside: avoid; background: white; }
+    #sheet-fields h3 { margin-bottom: 2mm; font-size: 11pt; line-height: 1.2; }
+    #sheet-fields h3 span { padding: 0; }
+    #sheet-fields .sheet-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2mm 4mm; }
+    #sheet-fields label { grid-column: span var(--span); font-size: 9pt; line-height: 1.2; }
+    #sheet-fields .sheet-value {
+        display: block; min-height: 7mm; padding-top: 1mm; border-bottom: 1px solid #777;
+        font-size: 10pt; font-weight: 400; overflow-wrap: anywhere;
+    }
+    @page { size: A4; margin: 14mm; }
+    body:has(.statement) { background: white; color: black; }
+    body:has(.statement) aside, body:has(.statement) header, body:has(.statement) #overlay { display: none; }
+    body:has(.statement) > div { margin: 0; }
+    main:has(.statement), .statement .dash-panel { padding: 0; border: none; }
+    .statement .statement-scroll { overflow: visible; }
+    .statement dl > div { color: black; background: white; padding: 6pt; }
+    .statement dd { font-size: 11pt; }
+    .statement table, .statement small, .statement th { font-size: 9pt; line-height: 1.3; }
+    .statement td, .statement th { padding: 4pt; min-width: 0; }
+    .statement tr, .statement dl { break-inside: avoid; }
+    .statement h2 { break-after: avoid; }
+    #graficos { print-color-adjust: exact; }
+    #graficos figcaption { break-after: avoid; }
+    .statement a { text-decoration: none; }
+}

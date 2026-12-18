@@ -1,0 +1,133 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Camp;
+use App\Models\Registration;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class RegistrationFormTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function edition(string $name): Camp
+    {
+        return Camp::create(['name' => $name, 'location' => 'Sítio', 'starts_on' => '2027-01-20', 'ends_on' => '2027-01-24']);
+    }
+
+    private function participant(Camp $camp): array
+    {
+        return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '2002-01-01'];
+    }
+
+    public function test_camper_is_saved_once_edited_and_counted_without_overwriting_manual_totals(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'active' => true]));
+        $camp = $this->edition('Sol');
+        $camp->campers = 42;
+        $camp->volunteers = 12;
+        $camp->save();
+        $data = $this->participant($camp) + ['tribe' => 'Azul', 'allergies' => 'Restrição privada', 'team' => 'Excluir'];
+        $this->post(route('registrations.store'), $data)->assertSessionHasNoErrors()->assertRedirect(route('registrations.index', ['edicao' => $camp->id]));
+        $this->post(route('registrations.store'), $data)->assertRedirect();
+        $entry = $camp->registrations()->sole();
+        $this->assertArrayNotHasKey('team', $entry->details);
+        $this->assertStringNotContainsString('Restrição privada', $entry->getRawOriginal('details'));
+        $this->get('/inscricoes?edicao='.$camp->id)->assertOk()->assertSee('Teste Campista')->assertDontSee('Restrição privada');
+        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertSee('Azul')->assertSee('Restrição privada');
+        $update = route('registrations.update', [$camp, $entry]);
+        $this->put($update, ['revision' => 1, 'name' => 'Nome corrigido'] + $data)->assertSessionHasNoErrors();
+        $this->put($update, ['revision' => 1] + $data)->assertSessionHasErrors('revision');
+        $this->assertSame('Nome corrigido', $entry->refresh()->name);
+        $this->get('/')->assertOk()->assertSee('42 campistas')->assertViewHas('counts', ['campista' => 1, 'servo' => 0]);
+        $this->get('/inscricoes?tipo=servo')->assertDontSee('Nome corrigido');
+        $this->get('/inscricoes?busca=corrigido')->assertSee('Nome corrigido');
+    }
+
+    public function test_worker_requirements_and_duplicate_cpf_are_scoped_to_edition(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create(['role' => 'secretaria', 'active' => true]));
+        $camp = $this->edition('Sul');
+        $other = $this->edition('Norte');
+        $url = route('registrations.store');
+        $this->post($url, ['profile' => 'servo'])->assertSessionHasErrors(['name', 'birth_date', 'phone', 'cpf', 'sex', 'external_phone', 'team', 'shirt']);
+        $worker = ['profile' => 'servo', 'cpf' => '123.456.789-09', 'sex' => 'M', 'external_phone' => '11988880000', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
+        $this->post($url, $worker)->assertSessionHasNoErrors();
+        $entry = $camp->registrations()->sole();
+        $this->assertSame('Cozinha', $entry->details['team']);
+        $this->assertStringNotContainsString($worker['cpf'], $entry->getRawOriginal('details'));
+        $this->put(route('registrations.update', [$camp, $entry]), ['revision' => 1] + $worker)->assertSessionHasNoErrors();
+        $second = ['submission' => (string) Str::uuid(), 'cpf' => '12345678909'] + $worker;
+        $this->post($url, $second)->assertSessionHasErrors('cpf');
+        $this->get(route('registrations.form'))->assertOk()->assertSee('Cozinha')->assertViewHas('role', 'servo');
+        $this->post($url, ['camp_id' => $other->id] + $second)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('registrations', 2);
+        $this->get(route('registrations.edit', [$other, $entry]))->assertNotFound();
+        $this->put(route('registrations.update', [$other, $entry]), $worker)->assertNotFound();
+    }
+
+    public function test_permissions_and_camp_history_protect_registrations(): void
+    {
+        $this->withoutVite();
+        $camp = $this->edition('Sol');
+        $entry = Registration::factory()->create(['camp_id' => $camp->id]);
+        foreach (['equipe', 'tesouraria'] as $role) {
+            $this->actingAs(User::factory()->create(['active' => true, 'role' => $role]));
+            $this->get('/inscricoes')->assertForbidden();
+            $this->post('/inscricoes', $this->participant($camp))->assertForbidden();
+            $this->get(route('registrations.edit', [$camp, $entry]))->assertForbidden();
+            $this->put(route('registrations.update', [$camp, $entry]))->assertForbidden();
+        }
+        $this->actingAs(User::factory()->create(['active' => true, 'role' => 'admin']));
+        $this->delete(route('camps.destroy', $camp), ['confirm' => 1])->assertRedirect();
+        $this->assertModelExists($camp);
+        $this->assertModelExists($entry);
+    }
+
+    public function test_form_is_private_and_available_before_the_first_edition(): void
+    {
+        $this->withoutVite();
+        $url = route('registrations.form');
+        $this->get($url)->assertRedirect(route('login'));
+        foreach (['equipe', 'tesouraria'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'active' => true]))->get($url)->assertForbidden();
+        }
+        foreach (['admin', 'coordenacao', 'secretaria'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'active' => true]))->get($url)->assertOk()
+                ->assertSee('Acampamento e data')->assertViewHas('role', 'campista');
+        }
+    }
+
+    public function test_only_worker_profile_requires_the_eight_confirmed_fields(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create(['role' => 'secretaria', 'active' => true]));
+        $url = route('registrations.form');
+        $worker = $this->get($url.'?tipo=servo')->assertOk();
+        $this->assertSame(8, preg_match_all('/data-servo-required\s+required/', $worker->getContent()));
+        foreach (['Nome completo', 'Data de nascimento', 'CPF', 'Sexo', 'Equipe em que vai servir', 'Telefone de contato', 'Telefone para contato externo', 'Tamanho da camiseta'] as $label) {
+            $worker->assertSee($label.' <span data-profile="servo"', false);
+        }
+        $this->get($url.'?tipo=campista')->assertOk()->assertDontSee('data-servo-required required', false);
+    }
+
+    public function test_secretary_can_preview_both_profiles_without_changing_counts(): void
+    {
+        $this->withoutVite();
+        $this->actingAs(User::factory()->create(['role' => 'secretaria', 'active' => true]));
+        $camp = Camp::create(['name' => 'Serra', 'location' => 'Sítio', 'starts_on' => '2027-01-20', 'ends_on' => '2027-01-24']);
+        $url = route('registrations.form', ['edicao' => $camp->id, 'tipo' => 'servo']);
+        $this->get($url)->assertOk()->assertViewHas('role', 'servo')->assertSee('Serra · 20/01/2027 a 24/01/2027')
+            ->assertSee('Preferência de equipe')->assertSee('Quem convidou você?')->assertSee('Tamanho da camiseta')
+            ->assertSee('Contato de emergência')->assertSee('Imprimir / Salvar PDF');
+        $this->post($url)->assertStatus(405);
+        $this->get('/inscricoes/ficha?tipo=invalido')->assertNotFound();
+        $this->assertNull($camp->refresh()->campers);
+        $this->assertNull($camp->volunteers);
+    }
+}
