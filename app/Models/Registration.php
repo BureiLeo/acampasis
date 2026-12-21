@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\RegistrationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Registration extends Model
 {
@@ -18,6 +19,29 @@ class Registration extends Model
     public const INVITES = ['servo' => 'Servos', 'coordenador' => 'Coordenadores'];
 
     protected $hidden = ['details', 'cpf_hash', 'submission'];
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(FinancialEntry::class)->whereNull('cancelled_at');
+    }
+
+    public function fee(Camp $camp): ?int
+    {
+        return $this->fee_cents ?? ($this->profile === 'servo' ? $camp->worker_fee : $camp->camper_fee);
+    }
+
+    public function paymentStatus(Camp $camp): string
+    {
+        $fee = $this->fee($camp);
+
+        return match (true) {
+            $fee === null => 'Sem valor',
+            $fee === 0 => 'Isenta',
+            $this->paid >= $fee => 'Paga',
+            $this->paid > 0 => 'Parcial',
+            default => 'Sem pagamento vinculado',
+        };
+    }
 
     protected function casts(): array
     {

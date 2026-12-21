@@ -8,6 +8,9 @@
     @else
         <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <h1 class="text-3xl font-semibold tracking-tight">Financeiro</h1>
+            @if(auth()->user()->can('manage-finance'))
+                <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id]) }}">Pagamentos das fichas</a>
+            @endif
             <a class="dash-link inline-flex items-center gap-2" href="{{ route('finance.report',['edicao'=>$camp->id]) }}#graficos">
                 <svg class="size-5" viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M2 10h4v8H2zM8 2h4v16H8zM14 6h4v12h-4z"/></svg>
                 Gráficos

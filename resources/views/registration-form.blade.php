@@ -6,6 +6,9 @@
                 <h1 class="text-3xl font-semibold tracking-tight">Ficha de inscrição</h1>
                 <p class="mt-1 text-sm text-muted">{{ $registration ? 'Editar cadastro #'.$registration->id : ($camp ? 'Preencha e salve a ficha ou imprima em branco.' : 'Cadastre uma edição para salvar inscrições.') }}</p>
             </div>
+            @if($registration && auth()->user()->can('manage-finance'))
+                <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id,'ficha'=>$registration->id]) }}">Ver pagamento</a>
+            @endif
             <button class="primary" data-sheet-print>
                 <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 11.5h2"/></svg>
                 Imprimir / Salvar PDF

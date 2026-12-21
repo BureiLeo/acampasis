@@ -8,6 +8,7 @@ use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceReportController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RegistrationFormController;
+use App\Http\Controllers\RegistrationPaymentController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\UserController;
@@ -44,6 +45,9 @@ if (app()->environment(['local', 'testing', 'production'])) {
             Route::get('/{task}/arquivos/{event}', 'download')->whereNumber('event')->name('download');
         });
         Route::middleware('can:manage-finance')->name('finance.')->group(function () {
+            Route::get('/financeiro/fichas', [RegistrationPaymentController::class, 'index'])->name('fees');
+            Route::put('/edicoes/{camp}/valores', [RegistrationPaymentController::class, 'update'])->name('fees.update');
+            Route::post('/edicoes/{camp}/fichas/{registration}/pagamentos', [RegistrationPaymentController::class, 'store'])->scopeBindings()->name('fees.store');
             Route::get('/financeiro', [FinanceController::class, 'index'])->name('index');
             Route::get('/financeiro/prestacao', [FinanceReportController::class, 'index'])->name('report');
             Route::get('/financeiro/prestacao.csv', [FinanceReportController::class, 'export'])->name('report.csv');

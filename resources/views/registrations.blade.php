@@ -2,6 +2,9 @@
     <div class="mb-6 flex flex-wrap items-center gap-3">
         <h1 class="mr-auto text-3xl font-semibold tracking-tight">Inscrições</h1>
         @if($camp)
+            @if(auth()->user()->can('manage-finance'))
+                <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id]) }}">Pagamentos das fichas</a>
+            @endif
             <a class="inline-flex items-center gap-2 rounded-xl border border-forest px-5 py-3 text-sm font-semibold hover:bg-white" href="{{ route('registrations.form',['edicao'=>$camp->id,'tipo'=>'servo']) }}"><x-icon name="plus"/> Novo servo</a>
             <a class="primary" href="{{ route('registrations.form',['edicao'=>$camp->id,'tipo'=>'campista']) }}"><x-icon name="plus"/> Novo campista</a>
         @endif
