@@ -63,7 +63,14 @@
                                     @php($mandatory = $common || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
                                     {{ $label }} @if($mandatory)<span data-profile="servo" class="text-red-700" aria-hidden="true">*</span>@endif
                                     @if($common)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif
-                                    @if($label==='Tamanho da camiseta')
+                                    @if($key==='team')
+                                        <select name="team" class="finance-select" data-servo-required @required($role==='servo')>
+                                            <option value="">Selecione a equipe</option>
+                                            @foreach(array_unique(array_filter([...\App\Models\Registration::TEAMS,$registration?->details['team']??null])) as $team)
+                                                <option @selected(($values['team']??'')===$team)>{{ $team }}</option>
+                                            @endforeach
+                                        </select>
+                                    @elseif($label==='Tamanho da camiseta')
                                         <select name="shirt" class="finance-select" data-servo-required @required($role==='servo')>
                                             <option value="">Selecione</option>
                                             @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values[$key]??null)===$size)>{{ $size }}</option>@endforeach
@@ -85,6 +92,12 @@
                 @endforeach
                 <section class="bg-[#f6f8f6] p-5 sm:p-7">
                     <h3 class="mb-4 font-semibold">Uso da Secretaria</h3>
+                    <label class="mb-4 block" data-profile="servo">Função na equipe
+                        <select class="finance-select" name="coordinator">
+                            <option value="0">Servo</option>
+                            <option value="1" @selected($values['coordinator']??$registration?->coordinator)>Coordenador da equipe</option>
+                        </select><span class="sheet-value hidden"></span>
+                    </label>
                     <div class="sheet-grid grid gap-4 sm:grid-cols-6">
                         @foreach(['number'=>'Nº de inscrição','registered_on'=>'Data de inscrição','destination'=>'Destino'] as $key=>$label)
                             <label class="sm:col-span-2" style="--span:2">

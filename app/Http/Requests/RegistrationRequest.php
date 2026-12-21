@@ -6,6 +6,7 @@ use App\Models\Registration;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -17,7 +18,20 @@ class RegistrationRequest extends FormRequest
 
     public function authorize(): bool
     {
+        if ($this->routeIs('invite.submit')) {
+            abort_unless(DB::table('team_invites')->where('camp_id', $this->route('camp')->id)->where('token', $this->route('token'))->exists(), 404);
+
+            return true;
+        }
+
         return $this->user()->can('manage-counts');
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->routeIs('invite.submit')) {
+            $this->merge(['camp_id' => $this->route('camp')->id, 'profile' => 'servo', 'registered_on' => today()->toDateString(), 'number' => null, 'checked_by' => null]);
+        }
     }
 
     public function rules(): array
@@ -44,7 +58,15 @@ class RegistrationRequest extends FormRequest
         if ($this->input('profile') === 'servo') {
             $rules['cpf'] = ['required', 'string', 'regex:/^(?:[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/D'];
             $rules['external_phone'] = $rules['phone'];
-            $rules['team'] = $rules['sex'] = 'required|string|max:180';
+            $rules['sex'] = 'required|string|max:180';
+            $teams = Registration::TEAMS;
+            if ($registration && isset($registration->details['team'])) {
+                $teams[] = $registration->details['team'];
+            }
+            $rules['team'] = ['required', 'string', Rule::in($teams)];
+            if (! $this->routeIs('invite.submit')) {
+                $rules['coordinator'] = 'sometimes|boolean';
+            }
             array_push($optional, 'preferred_team', 'previous_camp', 'previous_teams', 'availability', 'checked_by');
         } else {
             array_push($optional, 'experience', 'invited_by', 'expectations', 'tribe');
@@ -75,6 +97,11 @@ class RegistrationRequest extends FormRequest
     {
         $draft = collect($this->only(array_keys($this->rules())))->filter(fn ($value) => is_scalar($value) || is_null($value))->all();
         $registration = $this->route('registration');
+        if ($this->routeIs('invite.submit')) {
+            $token = $this->route('token');
+
+            return to_route('invite.show', [$this->route('camp'), $token])->withErrors($errors)->with('invite_'.$token, encrypt($draft));
+        }
         $redirect = $registration ? to_route('registrations.edit', [$this->route('camp'), $registration]) : to_route('registrations.form');
 
         return $redirect->withErrors($errors)->with('registration_draft_'.($registration?->id ?? 'new'), encrypt($draft));

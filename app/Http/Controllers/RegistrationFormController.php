@@ -8,11 +8,50 @@ use App\Models\Registration;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class RegistrationFormController extends Controller
 {
+    public function manageInvite(Request $request, Camp $camp, string $kind): RedirectResponse
+    {
+        $action = $request->validate(['action' => 'required|in:generate,disable'])['action'];
+        DB::transaction(function () use ($request, $camp, $kind, $action): void {
+            Camp::lockForUpdate()->findOrFail($camp->id);
+            $key = ['camp_id' => $camp->id, 'kind' => $kind];
+            DB::table('team_invites')->where($key)->delete();
+            if ($action === 'generate') {
+                DB::table('team_invites')->insert($key + ['token' => bin2hex(random_bytes(24)), 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
+
+        return to_route('registrations.index', ['edicao' => $camp->id])->with('status', $action === 'generate' ? 'Link gerado.' : 'Link desativado.');
+    }
+
+    public function invite(Request $request, Camp $camp, string $token): Response
+    {
+        $kind = DB::table('team_invites')->where('camp_id', $camp->id)->where('token', $token)->value('kind');
+        abort_unless($kind, 404);
+        $draft = $request->session()->pull('invite_'.$token);
+        $values = $draft ? decrypt($draft) : [];
+        $sent = $request->session()->pull('sent_'.$token, false);
+
+        return response()->view('team-invite', compact('kind', 'camp', 'token', 'values', 'sent'))->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer')->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function submit(RegistrationRequest $request, Camp $camp, string $token): RedirectResponse
+    {
+        return $this->save($request, $camp);
+    }
+
+    private function received(RegistrationRequest $request): RedirectResponse
+    {
+        $token = $request->route('token');
+
+        return to_route('invite.show', [$request->route('camp'), $token])->with('sent_'.$token, true);
+    }
+
     public function index(Request $request): View
     {
         [$camps,$camp] = $this->selectCamp($request);
@@ -29,9 +68,13 @@ class RegistrationFormController extends Controller
         if ($search !== '') {
             $query->whereLike('name', '%'.$search.'%');
         }
-        $registrations = $query->select('id', 'name', 'profile', 'created_at')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
+        $links = DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind');
+        if ($request->boolean('coordenadores')) {
+            $query->where('coordinator', true);
+        }
+        $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
-        return view('registrations', compact('camps', 'camp', 'registrations', 'counts'));
+        return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links'));
     }
 
     public function edit(Request $request, Camp $camp, Registration $registration): View
@@ -87,12 +130,22 @@ class RegistrationFormController extends Controller
         try {
             return DB::transaction(function () use ($request, $registration, $data) {
                 $edition = Camp::lockForUpdate()->findOrFail($data['camp_id']);
+                $invite = null;
+                if ($request->routeIs('invite.submit')) {
+                    $invite = DB::table('team_invites')->where('camp_id', $edition->id)->where('token', $request->route('token'))->first();
+                    abort_unless($invite, 404);
+                }
                 $record = $registration ? $edition->registrations()->lockForUpdate()->findOrFail($registration->id) : $edition->registrations()->make();
                 if (! $registration) {
                     if ($edition->registrations()->where('submission', $data['submission'])->exists()) {
+                        if ($invite) {
+                            return $this->received($request);
+                        }
+
                         return to_route('registrations.index', ['edicao' => $edition->id])->with('status', 'Esta ficha já foi cadastrada.');
                     }
-                    $record->user_id = $request->user()->id;
+                    $record->user_id = $invite?->user_id ?? $request->user()->id;
+                    $record->self_registered = (bool) $invite;
                     $record->profile = $data['profile'];
                     $record->submission = $data['submission'];
                 } else {
@@ -102,20 +155,32 @@ class RegistrationFormController extends Controller
                     $record->revision++;
                 }
                 $record->name = $data['name'];
-                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision'])->all();
+                $record->coordinator = $invite ? $invite->kind === 'coordenador' : ($data['coordinator'] ?? $record->coordinator ?? false);
+                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision', 'coordinator'])->all();
                 if (isset($details['cpf'])) {
                     $cpf = preg_replace('/\D/', '', $details['cpf']);
                     $record->cpf_hash = hash_hmac('sha256', $edition->id.':'.$cpf, config('app.key'));
                     if ($edition->registrations()->where('cpf_hash', $record->cpf_hash)->when($registration, fn ($query) => $query->whereKeyNot($registration->id))->exists()) {
+                        if ($invite) {
+                            return $this->received($request);
+                        }
+
                         return $request->retryWithErrors(['cpf' => 'Já existe um servo com este CPF nesta edição.']);
                     }
                 }
                 $record->details = $details;
                 $record->save();
+                if ($invite) {
+                    return $this->received($request);
+                }
 
                 return to_route('registrations.index', ['edicao' => $edition->id])->with('status', $registration ? 'Ficha atualizada.' : 'Inscrição salva.');
             });
         } catch (UniqueConstraintViolationException) {
+            if ($request->routeIs('invite.submit')) {
+                return $this->received($request);
+            }
+
             return $request->retryWithErrors(['duplicate' => 'Inscrição duplicada. Confira a lista desta edição.']);
         }
     }

@@ -15,6 +15,8 @@ use App\Http\Middleware\EnsureActive;
 use Illuminate\Support\Facades\Route;
 
 if (app()->environment(['local', 'testing', 'production'])) {
+    Route::get('/participar/{camp}/{token}', [RegistrationFormController::class, 'invite'])->where('token', '[a-f0-9]{48}')->name('invite.show');
+    Route::post('/participar/{camp}/{token}', [RegistrationFormController::class, 'submit'])->where('token', '[a-f0-9]{48}')->middleware('throttle:20,1')->name('invite.submit');
     Route::middleware('guest')->group(function () {
         Route::get('/entrar', [SessionController::class, 'create'])->name('login');
         Route::post('/entrar', [SessionController::class, 'store'])->middleware('throttle:10,1')->name('login.store');
@@ -26,6 +28,7 @@ if (app()->environment(['local', 'testing', 'production'])) {
         Route::post('/sair', [SessionController::class, 'destroy'])->name('logout');
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::middleware('can:manage-counts')->name('registrations.')->controller(RegistrationFormController::class)->scopeBindings()->group(function () {
+            Route::post('/edicoes/{camp}/convites/{kind}', 'manageInvite')->whereIn('kind', ['servo', 'coordenador'])->name('invite');
             Route::get('/inscricoes', 'index')->name('index');
             Route::get('/inscricoes/ficha', 'form')->name('form');
             Route::post('/inscricoes', 'save')->name('store');

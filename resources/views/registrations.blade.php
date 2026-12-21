@@ -26,13 +26,38 @@
                 </a>
             @endforeach
         </div>
+        <section class="dash-panel mb-5">
+            <h2>Links de inscrição por equipe</h2>
+            <p class="mt-1 text-sm text-muted">Compartilhe o link de coordenadores apenas com quem vai coordenar. Nenhum link dá acesso ao painel.</p>
+            <div class="mt-4 grid gap-4 md:grid-cols-2">
+                @foreach(\App\Models\Registration::INVITES as $kind=>$label)
+                    <form class="min-w-0 rounded-xl border border-black/10 p-4" method="post" action="{{ route('registrations.invite',[$camp,$kind]) }}">
+                        @csrf
+                        <strong>{{ $label }}</strong>
+                        @if(isset($links[$kind]))
+                            <input aria-label="Link de {{ $label }}" readonly id="url-{{ $kind }}" value="{{ route('invite.show',[$camp,$links[$kind]]) }}" class="my-3 text-sm" onclick="this.select()">
+                            <div class="flex flex-wrap items-center gap-3">
+                                <button type="button" class="primary" onclick="const link=document.getElementById('url-{{ $kind }}');link.select();navigator.clipboard?.writeText(link.value).then(()=>this.textContent='Copiado!').catch(()=>this.textContent='Copie o texto selecionado')">Copiar link</button>
+                                <button class="dash-link" name="action" value="generate" onclick="return confirm('Renovar e invalidar o link anterior?')">Renovar</button>
+                                <button class="text-sm text-red-800" name="action" value="disable" onclick="return confirm('Desativar este link?')">Desativar</button>
+                            </div>
+                        @else
+                            <button class="dash-link ml-4" name="action" value="generate">Gerar link</button>
+                        @endif
+                    </form>
+                @endforeach
+            </div>
+        </section>
         <section class="dash-panel">
             <form action="{{ route('registrations.index') }}" class="mb-4 flex flex-wrap items-center gap-3">
                 <input type="hidden" name="edicao" value="{{ $camp->id }}">
                 <input type="hidden" name="tipo" value="{{ request()->string('tipo') }}">
+                @if(request('tipo')!=='campista')
+                    <label class="flex items-center gap-2"><input class="m-0 size-4 accent-forest" type="checkbox" value="1" name="coordenadores" @checked(request()->boolean('coordenadores'))>Só coordenadores</label>
+                @endif
                 <input type="search" class="mt-0! flex-1 basis-48" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" name="busca" value="{{ request()->string('busca') }}">
                 <button class="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white">Buscar</button>
-                @if(request()->anyFilled(['busca','tipo']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
+                @if(request()->anyFilled(['busca','tipo','coordenadores']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
             </form>
             <div class="divide-y divide-black/10">
                 @forelse($registrations as $entry)
@@ -40,6 +65,9 @@
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $entry->profile==='servo'?'bg-orange-100 text-orange-900':'bg-emerald-100 text-emerald-900' }}">{{ ucfirst($entry->profile) }}</span>
                         <div class="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <strong class="text-base">{{ $entry->name }}</strong>
+                            @if($entry->profile==='servo')
+                                <p class="mt-1 font-semibold">{{ $entry->coordinator?'Coordenador · ':'' }}{{ $entry->details['team']??'Equipe a definir' }}{{ $entry->self_registered?' · Via link':'' }}</p>
+                            @endif
                             <p class="mt-1 text-muted">#{{ $entry->id }} · Cadastrado em {{ $entry->created_at->format('d/m/Y') }}</p>
                         </div>
                         <span class="dash-link">Abrir ficha →</span>

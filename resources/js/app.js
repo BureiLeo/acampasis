@@ -43,7 +43,7 @@ if (get('registration-sheet')) {
     window.addEventListener('beforeprint', () => {
         updateTitle();
         fields.querySelectorAll('article input,article select').forEach(field => {
-            field.nextElementSibling.textContent = field.type === 'date'
+            field.nextElementSibling.textContent = field.name === 'coordinator' ? field.selectedOptions[0].textContent : field.type === 'date'
                 ? field.value.split('-').reverse().join('/') : field.value;
         });
     });
