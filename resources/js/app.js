@@ -1,5 +1,35 @@
 import { initSimulator } from './simulator.js';
 
+function formatRegistrationField(field) {
+    const raw = field.value;
+    const phone = field.dataset.mask === 'phone';
+    const local = phone ? raw.replace(/^\s*\+55\s*/, '') : raw;
+    const digits = local.replace(/\D/g, '');
+    if (digits.length > 11 || /[^\d().\s-]/.test(local)) return;
+
+    const cursor = field.selectionStart ?? raw.length;
+    const remaining = raw.slice(cursor).replace(/\D/g, '').length;
+    if (!phone) {
+        field.value = digits.replace(/^(\d{3})(\d)/, '$1.$2')
+            .replace(/^(\d{3}\.\d{3})(\d)/, '$1.$2').replace(/^(.{11})(\d)/, '$1-$2');
+    } else {
+        const split = digits[2] === '9' ? 7 : 6;
+        field.value = digits ? '(' + digits.slice(0, 2) : '';
+        if (digits.length > 2) field.value += ') ' + digits.slice(2, split);
+        if (digits.length > split) field.value += '-' + digits.slice(split);
+    }
+    let position = field.value.length;
+    for (let left = remaining; left && position; ) {
+        if (/\d/.test(field.value[--position])) left--;
+    }
+    field.setSelectionRange(position, position);
+}
+
+document.querySelectorAll('input[data-mask]').forEach(field => {
+    formatRegistrationField(field);
+    field.addEventListener('input', () => formatRegistrationField(field));
+});
+
 const get = id => document.getElementById(id);
 if (get('registration-sheet')) {
     const edition = get('sheet-edition');
@@ -57,14 +87,16 @@ function showMenu(open) {
     toggles.forEach(button => button.setAttribute('aria-expanded', open));
     if (open) menu.querySelector('a').focus();
 }
-toggles.forEach(button => button.onclick = () => showMenu(get('overlay').hidden));
-get('overlay').onclick = () => showMenu(false);
-document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') showMenu(false);
-});
-menu.onclick = event => {
-    if (event.target.closest('a')) showMenu(false);
-};
+if (menu && get('overlay')) {
+    toggles.forEach(button => button.onclick = () => showMenu(get('overlay').hidden));
+    get('overlay').onclick = () => showMenu(false);
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') showMenu(false);
+    });
+    menu.onclick = event => {
+        if (event.target.closest('a')) showMenu(false);
+    };
+}
 document.querySelectorAll('[data-open]').forEach(button => {
     button.onclick = () => get(button.dataset.open).showModal();
 });

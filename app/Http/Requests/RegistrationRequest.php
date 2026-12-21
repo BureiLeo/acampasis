@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Registration;
+use Closure;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +43,9 @@ class RegistrationRequest extends FormRequest
             'profile' => ['required', Rule::in(['servo', 'campista'])],
             'name' => 'required|string|max:180',
             'birth_date' => 'required|date_format:Y-m-d|before_or_equal:today',
-            'phone' => 'required|string|max:30|regex:/^(?=(?:\D*\d){8,15}\D*$)[0-9()+ .-]+$/',
+            'phone' => ['bail', 'required', 'string', $this->validatePhone(...)],
+            'guardian_phone' => ['bail', 'nullable', 'string', $this->validatePhone(...)],
+            'emergency_phone' => ['bail', 'nullable', 'string', $this->validatePhone(...)],
             'email' => 'nullable|email|max:180',
             'registered_on' => 'nullable|date_format:Y-m-d',
             'shirt' => ['required_if:profile,servo', 'nullable', Rule::in(Registration::SIZES)],
@@ -54,11 +57,11 @@ class RegistrationRequest extends FormRequest
         } else {
             $rules['submission'] = 'required|uuid';
         }
-        $optional = ['badge', 'city', 'community', 'shirt_notes', 'emergency_name', 'relationship', 'emergency_phone', 'guardian', 'guardian_phone', 'allergies', 'medication', 'care', 'number'];
+        $optional = ['badge', 'city', 'community', 'shirt_notes', 'emergency_name', 'relationship', 'guardian', 'allergies', 'medication', 'care', 'number'];
         if ($this->input('profile') === 'servo') {
-            $rules['cpf'] = ['required', 'string', 'regex:/^(?:[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}-[0-9]{2})$/D'];
+            $rules['cpf'] = ['bail', 'required', 'string', $this->validateCpf(...)];
             $rules['external_phone'] = $rules['phone'];
-            $rules['sex'] = 'required|string|max:180';
+            $rules['sex'] = ['required', Rule::in(['Masculino', 'Feminino'])];
             $teams = Registration::TEAMS;
             if ($registration && isset($registration->details['team'])) {
                 $teams[] = $registration->details['team'];
@@ -78,9 +81,39 @@ class RegistrationRequest extends FormRequest
         return $rules;
     }
 
+    private function validateCpf(string $attribute, string $value, Closure $fail): void
+    {
+        $cpf = preg_replace('/\D/', '', $value);
+        if (! preg_match('/^(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})$/D', $value) || preg_match('/^(\d)\1{10}$/', $cpf)) {
+            $fail('Informe um CPF válido com 11 dígitos.');
+
+            return;
+        }
+
+        for ($position = 9; $position <= 10; $position++) {
+            $sum = 0;
+            for ($index = 0; $index < $position; $index++) {
+                $sum += (int) $cpf[$index] * ($position + 1 - $index);
+            }
+            if (($sum * 10) % 11 % 10 !== (int) $cpf[$position]) {
+                $fail('Confira os dígitos do CPF.');
+
+                return;
+            }
+        }
+    }
+
+    private function validatePhone(string $attribute, string $value, Closure $fail): void
+    {
+        $ddd = '(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|[89][1-9])';
+        if (! preg_match("/^(?:\\+55 ?)?(?:\\($ddd\\)|$ddd) ?(?:9\\d{4}|[2-5]\\d{3})-?\\d{4}$/D", $value)) {
+            $fail('Informe um telefone com DDD válido, como (42) 99999-1234 ou (42) 3333-1234.');
+        }
+    }
+
     public function messages(): array
     {
-        return ['required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'cpf.regex' => 'Informe os 11 números do CPF, com ou sem pontuação.', 'regex' => 'Confira o telefone informado.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
+        return ['required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
     }
 
     public function attributes(): array

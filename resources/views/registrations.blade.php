@@ -53,12 +53,19 @@
                 <input type="hidden" name="edicao" value="{{ $camp->id }}">
                 <input type="hidden" name="tipo" value="{{ request()->string('tipo') }}">
                 @if(request('tipo')!=='campista')
+                    <select class="finance-select mt-0! flex-1 basis-48" name="equipe" aria-label="Filtrar por equipe" onchange="this.form.requestSubmit()">
+                        <option value="">Todas as equipes</option>
+                        @foreach(\App\Models\Registration::TEAMS as $team)
+                            <option @selected(request('equipe')===$team)>{{ $team }}</option>
+                        @endforeach
+                    </select>
                     <label class="flex items-center gap-2"><input class="m-0 size-4 accent-forest" type="checkbox" value="1" name="coordenadores" @checked(request()->boolean('coordenadores'))>Só coordenadores</label>
                 @endif
                 <input type="search" class="mt-0! flex-1 basis-48" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" name="busca" value="{{ request()->string('busca') }}">
                 <button class="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white">Buscar</button>
-                @if(request()->anyFilled(['busca','tipo','coordenadores']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
+                @if(request()->anyFilled(['busca','tipo','coordenadores','equipe']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
             </form>
+            <p class="text-sm text-muted">{{ $registrations->total() }} {{ $registrations->total()===1?'inscrição encontrada':'inscrições encontradas' }}</p>
             <div class="divide-y divide-black/10">
                 @forelse($registrations as $entry)
                     <a href="{{ route('registrations.edit',[$camp,$entry]) }}" class="flex flex-wrap items-center gap-3 py-4 text-sm hover:bg-stone-50">

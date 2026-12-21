@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Inscrição · {{ $camp->name }}</title>
-    @vite('resources/css/app.css')
+    @vite(['resources/css/app.css','resources/js/app.js'])
     @fonts
 </head>
 <body class="bg-[#f6f7f3] text-forest">
@@ -49,10 +49,19 @@
                 <h2 class="sm:col-span-2">Seus dados</h2>
                 @foreach(['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento','date'],'cpf'=>['CPF','text'],'sex'=>['Sexo','text'],'phone'=>['Telefone de contato','tel'],'external_phone'=>['Telefone para contato externo','tel']] as $key=>[$label,$type])
                     <label class="{{ in_array($key,['name','sex'])?'sm:col-span-2':'' }}">{{ $label }}
-                        <input required type="{{ $type }}" name="{{ $key }}" value="{{ $values[$key]??'' }}" maxlength="{{ $key==='cpf'?14:180 }}"
-                            @if($key==='cpf') inputmode="numeric" placeholder="000.000.000-00" @endif
-                            @if($type==='tel') placeholder="DDD e número" @endif
-                            @if($type==='date') max="{{ today()->toDateString() }}" @endif>
+                        @if($key==='sex')
+                            <select name="sex" class="finance-select" required>
+                                <option value="">Selecione</option>
+                                @foreach(['M'=>'Masculino','F'=>'Feminino'] as $code=>$option)
+                                    <option @selected(in_array($values['sex']??'',[$code,$option],true))>{{ $option }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <input required type="{{ $type }}" name="{{ $key }}" value="{{ $values[$key]??'' }}" maxlength="180"
+                                @if($key==='cpf') data-mask="cpf" inputmode="numeric" placeholder="000.000.000-00" @endif
+                                @if($type==='tel') data-mask="phone" placeholder="(00) 00000-0000" @endif
+                                @if($type==='date') max="{{ today()->toDateString() }}" @endif>
+                        @endif
                     </label>
                 @endforeach
             </section>

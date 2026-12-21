@@ -72,6 +72,14 @@ class RegistrationFormController extends Controller
         if ($request->boolean('coordenadores')) {
             $query->where('coordinator', true);
         }
+        $team = $request->query('equipe');
+        if ($type !== 'campista' && in_array($team, Registration::TEAMS, true)) {
+            $query->where('profile', 'servo');
+            $ids = (clone $query)->select('id', 'details')->cursor()
+                ->filter(fn (Registration $entry): bool => ($entry->details['team'] ?? null) === $team)
+                ->pluck('id')->all();
+            $query->whereIn('id', $ids);
+        }
         $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
         return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links'));

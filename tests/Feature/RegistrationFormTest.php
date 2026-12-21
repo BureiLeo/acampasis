@@ -56,7 +56,9 @@ class RegistrationFormTest extends TestCase
         $other = $this->edition('Norte');
         $url = route('registrations.store');
         $this->post($url, ['profile' => 'servo'])->assertSessionHasErrors(['name', 'birth_date', 'phone', 'cpf', 'sex', 'external_phone', 'team', 'shirt']);
-        $worker = ['profile' => 'servo', 'cpf' => '123.456.789-09', 'sex' => 'M', 'external_phone' => '11988880000', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
+        $worker = ['profile' => 'servo', 'cpf' => '123.456.789-09', 'sex' => 'Masculino', 'external_phone' => '(42) 3333-4567', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
+        $this->post($url, ['cpf' => '111.111.111-11', 'phone' => '(20) 99999-1234', 'external_phone' => '1191234567', 'sex' => 'texto', 'guardian_phone' => '123', 'emergency_phone' => '(42) 81234-5678'] + $worker)
+            ->assertSessionHasErrors(['cpf', 'phone', 'external_phone', 'sex', 'guardian_phone', 'emergency_phone']);
         $this->post($url, $worker)->assertSessionHasNoErrors();
         $entry = $camp->registrations()->sole();
         $this->assertSame('Cozinha', $entry->details['team']);

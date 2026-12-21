@@ -70,6 +70,13 @@
                                                 <option @selected(($values['team']??'')===$team)>{{ $team }}</option>
                                             @endforeach
                                         </select>
+                                    @elseif($key==='sex')
+                                        <select name="sex" class="finance-select" data-servo-required @required($role==='servo')>
+                                            <option value="">Selecione</option>
+                                            @foreach(['M'=>'Masculino','F'=>'Feminino'] as $code=>$option)
+                                                <option @selected(in_array($values['sex']??'',[$code,$option],true))>{{ $option }}</option>
+                                            @endforeach
+                                        </select>
                                     @elseif($label==='Tamanho da camiseta')
                                         <select name="shirt" class="finance-select" data-servo-required @required($role==='servo')>
                                             <option value="">Selecione</option>
@@ -81,7 +88,8 @@
                                             @if($common) data-common-required @endif
                                             @if($mandatory) data-servo-required @required($role==='servo') @endif
                                             @if($common && $role==='campista') required @endif
-                                            @if($label==='CPF') inputmode="numeric" maxlength="14" placeholder="000.000.000-00" pattern="[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}\x2D[0-9]{2}" title="Digite os 11 números do CPF, com ou sem pontuação."
+                                            @if($label==='CPF') data-mask="cpf" inputmode="numeric" placeholder="000.000.000-00" pattern="[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}\x2D[0-9]{2}" title="Digite os 11 números do CPF, com ou sem pontuação."
+                                            @elseif(str_ends_with($key,'phone')) data-mask="phone" placeholder="(00) 00000-0000"
                                             @else maxlength="180" @endif>
                                     @endif
                                     <span class="sheet-value hidden"></span>
