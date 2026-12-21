@@ -8,7 +8,7 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
 label { @apply min-w-0 text-sm font-semibold; }
-input { @apply mt-1.5 block w-full min-w-0 rounded-lg border border-[#cdd8cf] px-3 py-2.5 font-normal focus:outline-2 focus:outline-emerald-700; }
+input:where(:not([type="checkbox"], [type="radio"])) { @apply mt-1.5 block w-full min-w-0 rounded-lg border border-[#cdd8cf] px-3 py-2.5 font-normal focus:outline-2 focus:outline-emerald-700; }
 @theme {
     --color-forest: #123f37;
     --color-muted: #5a706a;
