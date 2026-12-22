@@ -70,6 +70,10 @@
                     <label class="flex items-center gap-2"><input class="m-0 size-4 accent-forest" type="checkbox" value="1" name="coordenadores" onchange="this.form.requestSubmit()" @checked(request()->boolean('coordenadores'))>Só coordenadores</label>
                 @endif
                 <button class="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white">Buscar</button>
+                <button type="submit" name="imprimir" value="1" formtarget="_blank" class="inline-flex items-center gap-2 rounded-xl border border-forest px-4 py-3 text-sm font-semibold hover:bg-stone-50">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM16 11.5h2"/></svg>
+                    Imprimir lista
+                </button>
                 @if(request()->filled('busca') || ($type==='servo' && request()->anyFilled(['coordenadores','equipe'])) || ($type==='campista' && request()->filled('tribo')))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>$type]) }}">Limpar</a>@endif
             </form>
             <p class="text-sm text-muted">{{ $registrations->total() }} {{ $registrations->total()===1?'inscrição encontrada':'inscrições encontradas' }}</p>

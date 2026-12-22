@@ -60,7 +60,6 @@ class RegistrationFormController extends Controller
         if (! $camp) {
             return view('registrations', compact('camp'));
         }
-        $counts = $camp->registrationCounts();
         $query = $camp->registrations();
         $type = $request->query('tipo');
         if (! in_array($type, ['todos', 'campista', 'servo'], true)) {
@@ -85,7 +84,6 @@ class RegistrationFormController extends Controller
                 $query->whereIn('id', $matches);
             }
         }
-        $links = DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind');
         if ($type === 'servo' && $request->boolean('coordenadores')) {
             $query->where('coordinator', true);
         }
@@ -105,6 +103,19 @@ class RegistrationFormController extends Controller
                 ->pluck('id')->all();
             $query->whereIn('id', $ids)->orderBy('name');
         }
+        if ($request->boolean('imprimir')) {
+            $registrations = $query->select('id', 'name', 'profile', 'coordinator', 'details')->reorder('name')->orderBy('id')->get();
+            $title = match ($type) {
+                'campista' => $tribe === 'pendente' ? 'Campistas sem cor' : (isset(Registration::TRIBES[$tribe]) ? 'Tribo '.$tribe : 'Campistas'),
+                'servo' => in_array($team, Registration::TEAMS, true) ? 'Equipe · '.$team : 'Equipe de serviço',
+                default => 'Todos os inscritos',
+            };
+
+            return view('registrations-print', compact('camp', 'registrations', 'title', 'type', 'search'));
+        }
+
+        $counts = $camp->registrationCounts();
+        $links = DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind');
         $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
         return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links', 'type'));

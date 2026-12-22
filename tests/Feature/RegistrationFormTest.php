@@ -23,6 +23,25 @@ class RegistrationFormTest extends TestCase
         return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '2002-01-01'];
     }
 
+    public function test_print_uses_all_filtered_rows_without_exposing_private_fields(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['role' => 'secretaria', 'active' => true]);
+        $this->actingAs($user);
+        $camp = $this->edition('Serra');
+        $base = ['camp_id' => $camp->id, 'user_id' => $user->id];
+        Registration::factory()->count(22)->create($base + ['details' => ['tribe' => 'Azul', 'phone' => '41987654321']]);
+        Registration::factory()->create($base + ['name' => 'Outra cor', 'details' => ['tribe' => 'Rosa']]);
+        Registration::factory()->create($base + ['profile' => 'servo', 'name' => 'João Silva', 'coordinator' => true, 'details' => ['team' => 'Cozinha', 'cpf' => '12345678909']]);
+        Registration::factory()->create($base + ['profile' => 'servo', 'name' => 'João Junior', 'details' => ['team' => 'Cozinha']]);
+        $url = '/inscricoes?edicao='.$camp->id.'&imprimir=1';
+        $this->get($url.'&tipo=campista&tribo=Azul&page=2')->assertOk()->assertSee('Tribo Azul')->assertSee('22 pessoas')->assertDontSee('Outra cor')->assertDontSee('João Silva')->assertDontSee('41987654321')->assertViewHas('registrations', fn ($rows) => $rows->count() === 22);
+        $this->get($url.'&tipo=servo&equipe=Cozinha&coordenadores=1&busca=joao')->assertOk()->assertSee('Equipe · Cozinha')->assertSee('João Silva')->assertDontSee('João Junior')->assertDontSee('12345678909');
+        $this->get($url.'&tipo=servo&equipe=Capela')->assertSee('Nenhum cadastro')->assertDontSee('window.print', false);
+        $this->actingAs(User::factory()->create(['role' => 'equipe', 'active' => true]));
+        $this->get($url)->assertForbidden();
+    }
+
     public function test_search_keeps_profiles_separate_even_with_previous_filters(): void
     {
         $this->withoutVite();
