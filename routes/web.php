@@ -6,6 +6,7 @@ use App\Http\Controllers\CampController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceReportController;
+use App\Http\Controllers\QuadrantController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\RegistrationFormController;
 use App\Http\Controllers\RegistrationPaymentController;
@@ -36,6 +37,8 @@ if (app()->environment(['local', 'testing', 'production'])) {
             Route::get('/edicoes/{camp}/inscricoes/{registration}', 'edit')->name('edit');
             Route::put('/edicoes/{camp}/inscricoes/{registration}', 'save')->name('update');
         });
+        Route::get('/quadrante', [QuadrantController::class, 'index'])->can('manage-counts')->name('quadrant.index');
+        Route::put('/edicoes/{camp}/quadrante', [QuadrantController::class, 'update'])->can('manage-counts')->name('quadrant.update');
         Route::get('/tarefas', [TaskController::class, 'index'])->name('tasks.index');
         Route::scopeBindings()->prefix('edicoes/{camp}/quadro')->name('tasks.')->controller(TaskController::class)->group(function () {
             Route::post('/', 'save')->can('manage-tasks')->name('create');

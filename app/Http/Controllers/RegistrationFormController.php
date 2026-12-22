@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegistrationRequest;
 use App\Models\Camp;
 use App\Models\Registration;
+use App\Support\TribeRules;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -111,6 +112,7 @@ class RegistrationFormController extends Controller
             ],
             'Participação como campista' => [
                 'experience' => ['Já participou de um acampamento? Qual?', 3], 'invited_by' => ['Quem convidou você?', 3],
+                'separate_from' => ['Tem algum parente ou amigo próximo que vai fazer o acampamento?', 6],
                 'expectations' => ['O que espera desta experiência?', 6],
             ],
             'Participação como servo' => [
@@ -177,6 +179,12 @@ class RegistrationFormController extends Controller
                     }
                 }
                 $record->details = $details;
+                if ($record->profile === 'campista' && isset(Registration::TRIBES[$details['tribe'] ?? ''])) {
+                    $others = $edition->registrations()->where('profile', 'campista')->when($registration, fn ($query) => $query->whereKeyNot($registration->id))->get();
+                    if ($problem = (new TribeRules)->problem($others->push($record), $record->id ?? 0)) {
+                        return $request->retryWithErrors(['tribe' => $problem.' Se necessário, escolha Sem cor e distribua depois.']);
+                    }
+                }
                 $record->save();
                 if ($invite) {
                     return $this->received($request);

@@ -66,7 +66,10 @@
                                     @php($mandatory = $common || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
                                     {{ $label }} @if($mandatory)<span data-profile="servo" class="text-red-700" aria-hidden="true">*</span>@endif
                                     @if($common)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif
-                                    @if($key==='team')
+                                    @if($key==='separate_from')
+                                        <small class="block font-normal text-muted print:hidden">Separe os nomes completos por vírgulas ou use o número da ficha, como #123. Deixe vazio se não houver.</small>
+                                        <input name="separate_from" value="{{ $values[$key]??'' }}" maxlength="2000" placeholder="Nome completo, #123">
+                                    @elseif($key==='team')
                                         <select name="team" class="finance-select" data-servo-required @required($role==='servo')>
                                             <option value="">Selecione a equipe</option>
                                             @foreach(array_unique(array_filter([...\App\Models\Registration::TEAMS,$registration?->details['team']??null])) as $team)
@@ -114,7 +117,18 @@
                             <label class="sm:col-span-2" style="--span:2">
                                 @if($label==='Destino')
                                     @foreach(['campista'=>['tribe','Tribo'],'servo'=>['checked_by','Conferido por']] as $profile=>[$field,$caption])
-                                        <span data-profile="{{ $profile }}">{{ $caption }}<input name="{{ $field }}" value="{{ $values[$field]??'' }}" maxlength="180"><span class="sheet-value hidden"></span></span>
+                                        <span data-profile="{{ $profile }}">{{ $caption }}
+                                            @if($field==='tribe')
+                                                <select name="tribe" class="finance-select">
+                                                    <option value="">Sem cor</option>
+                                                    @foreach(array_unique(array_filter([...array_keys(\App\Models\Registration::TRIBES),$registration?->details['tribe']??null])) as $tribe)
+                                                        <option @selected(($values['tribe']??'')===$tribe)>{{ $tribe }}</option>
+                                                    @endforeach
+                                                </select>
+                                            @else
+                                                <input name="{{ $field }}" value="{{ $values[$field]??'' }}" maxlength="180">
+                                            @endif
+                                            <span class="sheet-value hidden"></span></span>
                                     @endforeach
                                 @else
                                     {{ $label }}

@@ -1,3 +1,4 @@
+import { distribute } from './quadrant.js';
 import { initSimulator } from './simulator.js';
 
 function formatRegistrationField(field) {
@@ -206,4 +207,59 @@ get('next').onclick = () => changeMonth(1);
 search.oninput = update;
 window.addEventListener('hashchange', update);
 update();
+}
+
+const quadrant = get('quadrant');
+if (quadrant) {
+    const boxes = [...quadrant.querySelectorAll('[data-tribe]')];
+    const members = [...quadrant.querySelectorAll('[data-member]')];
+    const colors = boxes.slice(1).map(box => box.dataset.tribe);
+    const select = member => member.querySelector('select');
+    const peers = new Map(members.map(member => [member.dataset.member, JSON.parse(member.dataset.peers).map(String)]));
+    const warning = quadrant.querySelector('[data-warning]');
+    function renderQuadrant() {
+        const choices = new Map(members.map(member => [member.dataset.member, select(member).value]));
+        warning.textContent = '';
+        for (const member of members) {
+            const id = member.dataset.member;
+            const conflict = choices.get(id) && peers.get(id).find(peer => choices.get(peer) === choices.get(id));
+            member.classList.toggle('bg-red-50', Boolean(conflict));
+            if (conflict) warning.textContent = 'Separe as fichas #' + id + ' e #' + conflict + ' antes de salvar.';
+        }
+        let changed = 0;
+        for (const member of members) {
+            const color = select(member).value;
+            const box = boxes.find(item => item.dataset.tribe === color);
+            if (member.closest('[data-tribe]') !== box) box.querySelector('[data-members]').append(member);
+            if (color !== member.dataset.initial) changed++;
+            const old = member.querySelector('[data-old]');
+            if (old) old.hidden = !!color;
+        }
+        for (const box of boxes) {
+            const total = box.querySelector('[data-members]').childElementCount;
+            box.querySelector('[data-count]').textContent = total;
+            box.hidden = !box.dataset.tribe && !total;
+            if (!box.dataset.tribe) quadrant.querySelector('[data-summary]').textContent =
+                total + ' sem cor · ' + changed + ' alterações na prévia';
+        }
+    }
+    members.forEach(member => {
+        member.dataset.initial = select(member).value;
+        select(member).addEventListener('change', renderQuadrant);
+    });
+    quadrant.querySelectorAll('[data-distribute]').forEach(button => {
+        button.addEventListener('click', () => {
+            const pending = members.filter(member => button.dataset.distribute === 'all' || !select(member).value);
+            if (!pending.length) return;
+            const fixed = new Map(members.filter(m => !pending.includes(m)).map(m => [m.dataset.member, select(m).value]));
+            const assignment = distribute(colors, peers, fixed);
+            if (assignment) {
+                pending.forEach(member => select(member).value = assignment.get(member.dataset.member));
+                renderQuadrant();
+                return;
+            }
+            warning.textContent = 'Não encontrei uma divisão equilibrada. Revise os vínculos e as cores fixadas ou tente distribuir todos. A prévia foi preservada.';
+        });
+    });
+    renderQuadrant();
 }

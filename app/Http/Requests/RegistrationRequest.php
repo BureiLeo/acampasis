@@ -72,7 +72,9 @@ class RegistrationRequest extends FormRequest
             }
             array_push($optional, 'preferred_team', 'previous_camp', 'previous_teams', 'availability', 'checked_by');
         } else {
-            array_push($optional, 'experience', 'invited_by', 'expectations', 'tribe');
+            array_push($optional, 'experience', 'invited_by', 'expectations');
+            $rules['separate_from'] = ['nullable', 'string', 'max:2000'];
+            $rules['tribe'] = ['nullable', 'string', Rule::in([...array_keys(Registration::TRIBES), $registration?->details['tribe'] ?? ''])];
         }
         foreach ($optional as $key) {
             $rules[$key] = 'nullable|string|max:180';

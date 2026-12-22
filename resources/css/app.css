@@ -56,6 +56,9 @@ dialog::backdrop { background: #082e28a8; }
 #registration-sheet:has([value="servo"]:checked) [data-profile="campista"],
 #registration-sheet:has([value="campista"]:checked) [data-profile="servo"] { display: none; }
 @media print {
+    body:has(#quadrant) aside, body:has(#quadrant) header { display: none; }
+    body:has(#quadrant) > div { margin: 0; }
+    main:has(#quadrant) { padding: 0; }
     body:has(#registration-sheet) { background: white; color: black; }
     body:has(#registration-sheet) aside, body:has(#registration-sheet) header,
     #registration-sheet .banner::before, #sheet-fields input, #sheet-fields select { display: none; }

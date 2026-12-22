@@ -12,6 +12,11 @@ class Registration extends Model
     /** @use HasFactory<RegistrationFactory> */
     use HasFactory;
 
+    public const TRIBES = [
+        'Marrom' => '#875331', 'Vermelho' => '#d63035', 'Laranja' => '#ea7314', 'Amarelo' => '#eab308',
+        'Roxo' => '#803dc1', 'Rosa' => '#ec4899', 'Verde' => '#14834e', 'Azul' => '#2463ce',
+    ];
+
     public const SIZES = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG', 'Outro'];
 
     public const TEAMS = ['Volante', 'Bem-estar', 'Secretaria', 'Líderes', 'Capela Externa', 'Casa do Pai', 'Casa da Mãe', 'Sentinela', 'Cozinha', 'Coordenação Geral', 'Externa', 'Capela', 'Música', 'Animação', 'Manutenção'];

@@ -2,6 +2,7 @@
     <div class="mb-6 flex flex-wrap items-center gap-3">
         <h1 class="mr-auto text-3xl font-semibold tracking-tight">Inscrições</h1>
         @if($camp)
+            <a class="dash-link" href="{{ route('quadrant.index',['edicao'=>$camp->id]) }}">Quadrante</a>
             @if(auth()->user()->can('manage-finance'))
                 <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id]) }}">Pagamentos das fichas</a>
             @endif
@@ -75,6 +76,9 @@
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $entry->profile==='servo'?'bg-orange-100 text-orange-900':'bg-emerald-100 text-emerald-900' }}">{{ ucfirst($entry->profile) }}</span>
                         <div class="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <strong class="text-base">{{ $entry->name }}</strong>
+                            @if($entry->profile==='campista' && !empty($entry->details['tribe']))
+                                <p class="mt-1 font-semibold">Tribo {{ $entry->details['tribe'] }}</p>
+                            @endif
                             @if($entry->profile==='servo')
                                 <p class="mt-1 font-semibold">{{ $entry->coordinator?'Coordenador · ':'' }}{{ $entry->details['team']??'Equipe a definir' }}{{ $entry->self_registered?' · Via link':'' }}</p>
                             @endif
