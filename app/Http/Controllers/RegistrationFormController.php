@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RegistrationFormController extends Controller
@@ -62,19 +63,34 @@ class RegistrationFormController extends Controller
         $counts = $camp->registrationCounts();
         $query = $camp->registrations();
         $type = $request->query('tipo');
-        if (in_array($type, ['campista', 'servo'], true)) {
+        if (! in_array($type, ['todos', 'campista', 'servo'], true)) {
+            $type = match (true) {
+                $request->filled('tribo') => 'campista',
+                $request->filled('equipe') || $request->boolean('coordenadores') => 'servo',
+                default => 'todos',
+            };
+        }
+        if ($type !== 'todos') {
             $query->where('profile', $type);
         }
         $search = trim($request->string('busca')->toString());
         if ($search !== '') {
-            $query->whereLike('name', '%'.$search.'%');
+            if (preg_match('/^#?(\d+)$/D', $search, $matches)) {
+                $query->whereKey((int) $matches[1]);
+            } else {
+                $terms = explode(' ', Str::of($search)->ascii()->lower()->squish()->toString());
+                $matches = (clone $query)->select('id', 'name')->cursor()
+                    ->filter(fn (Registration $row): bool => Str::containsAll(strtolower(Str::ascii($row->name)), $terms))
+                    ->pluck('id')->all();
+                $query->whereIn('id', $matches);
+            }
         }
         $links = DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind');
-        if ($request->boolean('coordenadores')) {
+        if ($type === 'servo' && $request->boolean('coordenadores')) {
             $query->where('coordinator', true);
         }
         $team = $request->query('equipe');
-        if ($type !== 'campista' && in_array($team, Registration::TEAMS, true)) {
+        if ($type === 'servo' && in_array($team, Registration::TEAMS, true)) {
             $query->where('profile', 'servo');
             $ids = (clone $query)->select('id', 'details')->cursor()
                 ->filter(fn (Registration $entry): bool => ($entry->details['team'] ?? null) === $team)
@@ -82,7 +98,7 @@ class RegistrationFormController extends Controller
             $query->whereIn('id', $ids);
         }
         $tribe = $request->string('tribo')->toString();
-        if ($tribe !== '' && $type !== 'servo') {
+        if ($tribe !== '' && $type === 'campista') {
             $query->where('profile', 'campista');
             $ids = (clone $query)->select('id', 'profile', 'details')->cursor()
                 ->filter(fn (Registration $entry): bool => $entry->matchesTribe($tribe))
@@ -91,7 +107,7 @@ class RegistrationFormController extends Controller
         }
         $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
-        return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links'));
+        return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links', 'type'));
     }
 
     public function edit(Request $request, Camp $camp, Registration $registration): View

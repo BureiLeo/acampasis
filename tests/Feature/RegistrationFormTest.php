@@ -23,6 +23,22 @@ class RegistrationFormTest extends TestCase
         return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '2002-01-01'];
     }
 
+    public function test_search_keeps_profiles_separate_even_with_previous_filters(): void
+    {
+        $this->withoutVite();
+        $user = User::factory()->create(['role' => 'secretaria', 'active' => true]);
+        $this->actingAs($user);
+        $camp = $this->edition('Busca');
+        $camper = Registration::factory()->create(['camp_id' => $camp->id, 'user_id' => $user->id, 'name' => 'José Pedro Silva', 'details' => ['tribe' => 'Azul']]);
+        Registration::factory()->create(['camp_id' => $camp->id, 'user_id' => $user->id, 'profile' => 'servo', 'name' => 'José Carlos Silva', 'details' => ['team' => 'Cozinha']]);
+        $this->get('/inscricoes?tipo=campista&busca=jose+silva&coordenadores=1&equipe=Cozinha')
+            ->assertOk()->assertSee('José Pedro Silva')->assertDontSee('José Carlos Silva')->assertSee('name="tribo"', false)->assertDontSee('name="equipe"', false);
+        $this->get('/inscricoes?tipo=servo&busca=silva+jose&tribo=Azul')
+            ->assertOk()->assertSee('José Carlos Silva')->assertDontSee('José Pedro Silva')->assertSee('name="equipe"', false)->assertDontSee('name="tribo"', false);
+        $this->get('/inscricoes?tipo=todos&busca=jose&coordenadores=1')->assertSee('José Pedro Silva')->assertSee('José Carlos Silva');
+        $this->get('/inscricoes?busca=%23'.$camper->id)->assertSee('José Pedro Silva')->assertDontSee('José Carlos Silva');
+    }
+
     public function test_camper_is_saved_once_edited_and_counted_without_overwriting_manual_totals(): void
     {
         $this->withoutVite();

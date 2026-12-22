@@ -22,16 +22,8 @@
             </select></label>
             <noscript><button>Selecionar edição</button></noscript>
         </form>
-        <div class="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
-            @foreach([''=>'Total','campista'=>'Campistas','servo'=>'Servos'] as $key=>$label)
-                <a href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>$key]) }}" class="rounded-2xl border border-black/10 p-3 sm:p-5 {{ (request('tipo')??'')===$key?'bg-forest text-white':'bg-white hover:border-forest' }}">
-                    <span class="text-sm">{{ $label }}</span>
-                    <strong class="mt-2 block text-2xl">{{ $counts[$key]??array_sum($counts) }}</strong>
-                </a>
-            @endforeach
-        </div>
-        <section class="dash-panel mb-5">
-            <h2>Links de inscrição por equipe</h2>
+        <details class="dash-panel mb-5" @if(session('status') && str_starts_with(session('status'),'Link ')) open @endif>
+            <summary class="cursor-pointer font-semibold">Links de inscrição por equipe</summary>
             <p class="mt-1 text-sm text-muted">Compartilhe o link de coordenadores apenas com quem vai coordenar. Nenhum link dá acesso ao painel.</p>
             <div class="mt-4 grid gap-4 md:grid-cols-2">
                 @foreach(\App\Models\Registration::INVITES as $kind=>$label)
@@ -51,26 +43,34 @@
                     </form>
                 @endforeach
             </div>
-        </section>
+        </details>
         <section class="dash-panel">
             <form action="{{ route('registrations.index') }}" class="mb-4 flex flex-wrap items-center gap-3">
                 <input type="hidden" name="edicao" value="{{ $camp->id }}">
-                <input type="hidden" name="tipo" value="{{ request()->string('tipo') }}">
-                @if(request('tipo')!=='servo')
-                    <x-tribe-filter />
-                @endif
-                @if(request('tipo')!=='campista')
+                <fieldset class="mb-1 grid w-full min-w-0 grid-cols-3 gap-1 rounded-2xl bg-stone-100 p-1">
+                    <legend class="sr-only">Pesquisar em</legend>
+                    @foreach(['todos'=>'Todos','campista'=>'Campistas','servo'=>'Equipe'] as $key=>$label)
+                        <label class="flex cursor-pointer flex-wrap items-center justify-center gap-1 rounded-xl px-1 py-3 text-center text-xs has-focus-visible:ring-2 sm:gap-3 sm:text-base {{ $type===$key?'bg-forest text-white':'hover:bg-white' }}">
+                            <input type="radio" class="sr-only" name="tipo" value="{{ $key }}" @checked($type===$key) onchange="this.form.requestSubmit()">
+                            {{ $label }}
+                            <span class="rounded-full px-2 py-0.5 text-xs {{ $type===$key?'bg-white/20':'bg-white' }}">{{ $counts[$key]??array_sum($counts) }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                <input type="search" class="mt-0! flex-1 basis-64" placeholder="Nome ou nº da ficha" aria-label="Nome ou número da ficha" name="busca" value="{{ request()->string('busca') }}">
+                @if($type==='campista')
+                    <div class="flex flex-1 basis-48" onchange="this.closest('form').requestSubmit()"><x-tribe-filter /></div>
+                @elseif($type==='servo')
                     <select class="finance-select mt-0! flex-1 basis-48" name="equipe" aria-label="Filtrar por equipe" onchange="this.form.requestSubmit()">
                         <option value="">Todas as equipes</option>
                         @foreach(\App\Models\Registration::TEAMS as $team)
                             <option @selected(request('equipe')===$team)>{{ $team }}</option>
                         @endforeach
                     </select>
-                    <label class="flex items-center gap-2"><input class="m-0 size-4 accent-forest" type="checkbox" value="1" name="coordenadores" @checked(request()->boolean('coordenadores'))>Só coordenadores</label>
+                    <label class="flex items-center gap-2"><input class="m-0 size-4 accent-forest" type="checkbox" value="1" name="coordenadores" onchange="this.form.requestSubmit()" @checked(request()->boolean('coordenadores'))>Só coordenadores</label>
                 @endif
-                <input type="search" class="mt-0! flex-1 basis-48" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" name="busca" value="{{ request()->string('busca') }}">
                 <button class="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white">Buscar</button>
-                @if(request()->anyFilled(['busca','tipo','coordenadores','equipe','tribo']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
+                @if(request()->filled('busca') || ($type==='servo' && request()->anyFilled(['coordenadores','equipe'])) || ($type==='campista' && request()->filled('tribo')))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>$type]) }}">Limpar</a>@endif
             </form>
             <p class="text-sm text-muted">{{ $registrations->total() }} {{ $registrations->total()===1?'inscrição encontrada':'inscrições encontradas' }}</p>
             <div class="divide-y divide-black/10">
