@@ -81,6 +81,14 @@ class RegistrationFormController extends Controller
                 ->pluck('id')->all();
             $query->whereIn('id', $ids);
         }
+        $tribe = $request->string('tribo')->toString();
+        if ($tribe !== '' && $type !== 'servo') {
+            $query->where('profile', 'campista');
+            $ids = (clone $query)->select('id', 'profile', 'details')->cursor()
+                ->filter(fn (Registration $entry): bool => $entry->matchesTribe($tribe))
+                ->pluck('id')->all();
+            $query->whereIn('id', $ids)->orderBy('name');
+        }
         $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
         return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links'));
@@ -178,11 +186,14 @@ class RegistrationFormController extends Controller
                         return $request->retryWithErrors(['cpf' => 'Já existe um servo com este CPF nesta edição.']);
                     }
                 }
+                if ($record->profile === 'campista' && isset($record->details['tribe'])) {
+                    $details['tribe'] = $record->details['tribe'];
+                }
                 $record->details = $details;
                 if ($record->profile === 'campista' && isset(Registration::TRIBES[$details['tribe'] ?? ''])) {
                     $others = $edition->registrations()->where('profile', 'campista')->when($registration, fn ($query) => $query->whereKeyNot($registration->id))->get();
-                    if ($problem = (new TribeRules)->problem($others->push($record), $record->id ?? 0)) {
-                        return $request->retryWithErrors(['tribe' => $problem.' Se necessário, escolha Sem cor e distribua depois.']);
+                    if ((new TribeRules)->problem($others->push($record), $record->id ?? 0)) {
+                        return $request->retryWithErrors(['separate_from' => 'Os dados informados entram em conflito com a organização atual. Peça à Secretaria para revisar a distribuição antes de salvar.']);
                     }
                 }
                 $record->save();

@@ -38,12 +38,20 @@ class RegistrationFormTest extends TestCase
         $this->assertArrayNotHasKey('team', $entry->details);
         $this->assertStringNotContainsString('Restrição privada', $entry->getRawOriginal('details'));
         $this->get('/inscricoes?edicao='.$camp->id)->assertOk()->assertSee('Teste Campista')->assertDontSee('Restrição privada');
-        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertSee('Azul')->assertSee('Restrição privada');
+        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertDontSee('Azul')->assertDontSee('name="tribe"', false)->assertSee('Restrição privada');
+        $this->assertArrayNotHasKey('tribe', $entry->details);
+        $this->put(route('quadrant.update', $camp), ['placements' => [$entry->id => ['revision' => 1, 'tribe' => 'Verde']]])->assertSessionHasNoErrors();
+        $this->get(route('registrations.edit', [$camp, $entry]))->assertSee('Tribo Verde')->assertDontSee('name="tribe"', false);
+        $this->get('/inscricoes?tribo=Verde')->assertSee('Teste Campista');
+        $this->get('/inscricoes?tribo=Azul')->assertDontSee('Teste Campista');
+        $this->get('/financeiro/fichas?tribo=Verde')->assertSee('Teste Campista');
+        $this->get('/financeiro/fichas?tribo=Azul')->assertDontSee('Teste Campista');
         $update = route('registrations.update', [$camp, $entry]);
-        $this->put($update, ['revision' => 1, 'name' => 'Nome corrigido'] + $data)->assertSessionHasNoErrors();
+        $this->put($update, ['revision' => 2, 'name' => 'Nome corrigido'] + $data)->assertSessionHasNoErrors();
         $this->put($update, ['revision' => 1] + $data)->assertSessionHasErrors('revision');
         $this->assertSame('Nome corrigido', $entry->refresh()->name);
-        $this->get('/')->assertOk()->assertSee('42 campistas')->assertViewHas('counts', ['campista' => 1, 'servo' => 0]);
+        $this->assertSame('Verde', $entry->details['tribe']);
+        $this->get('/')->assertOk()->assertSee('Tribo Verde')->assertSee('42 campistas')->assertViewHas('counts', ['campista' => 1, 'servo' => 0]);
         $this->get('/inscricoes?tipo=servo')->assertDontSee('Nome corrigido');
         $this->get('/inscricoes?busca=corrigido')->assertSee('Nome corrigido');
     }

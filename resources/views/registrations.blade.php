@@ -56,6 +56,9 @@
             <form action="{{ route('registrations.index') }}" class="mb-4 flex flex-wrap items-center gap-3">
                 <input type="hidden" name="edicao" value="{{ $camp->id }}">
                 <input type="hidden" name="tipo" value="{{ request()->string('tipo') }}">
+                @if(request('tipo')!=='servo')
+                    <x-tribe-filter />
+                @endif
                 @if(request('tipo')!=='campista')
                     <select class="finance-select mt-0! flex-1 basis-48" name="equipe" aria-label="Filtrar por equipe" onchange="this.form.requestSubmit()">
                         <option value="">Todas as equipes</option>
@@ -67,7 +70,7 @@
                 @endif
                 <input type="search" class="mt-0! flex-1 basis-48" placeholder="Buscar pelo nome" aria-label="Buscar pelo nome" name="busca" value="{{ request()->string('busca') }}">
                 <button class="rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-white">Buscar</button>
-                @if(request()->anyFilled(['busca','tipo','coordenadores','equipe']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
+                @if(request()->anyFilled(['busca','tipo','coordenadores','equipe','tribo']))<a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Limpar</a>@endif
             </form>
             <p class="text-sm text-muted">{{ $registrations->total() }} {{ $registrations->total()===1?'inscrição encontrada':'inscrições encontradas' }}</p>
             <div class="divide-y divide-black/10">
@@ -76,8 +79,8 @@
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $entry->profile==='servo'?'bg-orange-100 text-orange-900':'bg-emerald-100 text-emerald-900' }}">{{ ucfirst($entry->profile) }}</span>
                         <div class="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <strong class="text-base">{{ $entry->name }}</strong>
-                            @if($entry->profile==='campista' && !empty($entry->details['tribe']))
-                                <p class="mt-1 font-semibold">Tribo {{ $entry->details['tribe'] }}</p>
+                            @if($entry->tribeColor())
+                                <x-tribe-badge :color="$entry->tribeColor()" />
                             @endif
                             @if($entry->profile==='servo')
                                 <p class="mt-1 font-semibold">{{ $entry->coordinator?'Coordenador · ':'' }}{{ $entry->details['team']??'Equipe a definir' }}{{ $entry->self_registered?' · Via link':'' }}</p>

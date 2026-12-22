@@ -25,6 +25,18 @@ class Registration extends Model
 
     protected $hidden = ['details', 'cpf_hash', 'submission'];
 
+    public function tribeColor(): ?string
+    {
+        $color = $this->profile === 'campista' ? ($this->details['tribe'] ?? null) : null;
+
+        return isset(self::TRIBES[$color]) ? $color : null;
+    }
+
+    public function matchesTribe(string $filter): bool
+    {
+        return $filter === '' || ($this->profile === 'campista' && ($this->tribeColor() ?? 'pendente') === $filter);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(FinancialEntry::class)->whereNull('cancelled_at');

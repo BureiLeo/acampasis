@@ -235,6 +235,7 @@ if (quadrant) {
             const old = member.querySelector('[data-old]');
             if (old) old.hidden = !!color;
         }
+        quadrant.querySelectorAll('[data-saved-links]').forEach(links => links.hidden = changed > 0);
         for (const box of boxes) {
             const total = box.querySelector('[data-members]').childElementCount;
             box.querySelector('[data-count]').textContent = total;

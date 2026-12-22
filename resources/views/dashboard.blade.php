@@ -53,6 +53,17 @@
                     {{ is_null($camp->campers) ? 'Sem dados de inscrições.' : 'Totais manuais' }}
                 @endif
             </p>
+            @if(array_diff_key($tribes,['pendente'=>true]))
+                <div class="mt-4 flex flex-wrap gap-2">
+                    @foreach([...array_keys(\App\Models\Registration::TRIBES),'pendente'] as $color)
+                        @if(isset($tribes[$color]))
+                            <a href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>'campista','tribo'=>$color]) }}" class="inline-flex items-center gap-1 text-sm font-semibold">
+                                <x-tribe-badge :color="$color==='pendente'?null:$color" /> {{ $tribes[$color] }}
+                            </a>
+                        @endif
+                    @endforeach
+                </div>
+            @endif
         </section>
         <div class="grid gap-5 @can('manage-finance') md:grid-cols-2 @endcan">
             <section class="dash-panel">

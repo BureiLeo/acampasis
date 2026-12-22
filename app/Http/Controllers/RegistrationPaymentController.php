@@ -23,9 +23,11 @@ class RegistrationPaymentController extends Controller
             return to_route('finance.index');
         }
         $camp->refresh();
-        $fees = $camp->registrations()->select('id', 'name', 'profile', 'fee_cents')->withSum('payments as paid', 'amount_cents')->orderBy('name')->orderBy('id')->get();
-        $expected = $fees->sum(fn (Registration $row): int => $row->fee($camp) ?? 0);
-        $received = $fees->sum('paid');
+        $fees = $camp->registrations()->select('id', 'name', 'profile', 'fee_cents', 'details')->withSum('payments as paid', 'amount_cents')->orderBy('name')->orderBy('id')->get();
+        $tribe = $request->query('tipo') === 'servo' ? '' : $request->string('tribo')->toString();
+        $scope = $fees->filter(fn (Registration $row): bool => $row->matchesTribe($tribe));
+        $expected = $scope->sum(fn (Registration $row): int => $row->fee($camp) ?? 0);
+        $received = $scope->sum('paid');
         $unlinked = $camp->entries()->whereNull('registration_id')->whereNull('cancelled_at')->where('type', 'entrada')->where('category', 'Inscrições')->sum('amount_cents');
         $selected = null;
         if ($request->filled('ficha')) {
@@ -34,13 +36,13 @@ class RegistrationPaymentController extends Controller
             $selected->load('payments');
         }
         $search = $request->string('busca')->trim()->lower()->toString();
-        $filtered = $fees->filter(fn (Registration $row): bool => (! $request->filled('tipo') || $request->query('tipo') === $row->profile)
+        $filtered = $scope->filter(fn (Registration $row): bool => (! $request->filled('tipo') || $request->query('tipo') === $row->profile)
             && (! $request->filled('situacao') || $row->paymentStatus($camp) === $request->query('situacao'))
             && ($search === '' || str_contains(mb_strtolower($row->name), $search) || (string) $row->id === $search));
         $page = max(1, $request->integer('page', 1));
         $rows = (new LengthAwarePaginator($filtered->forPage($page, 20), $filtered->count(), 20, $page, ['path' => $request->url()]))->appends($request->except(['page', 'ficha']));
 
-        return view('registration-payments', compact('camp', 'camps', 'selected', 'expected', 'received', 'unlinked', 'rows'));
+        return view('registration-payments', compact('camp', 'camps', 'selected', 'expected', 'received', 'unlinked', 'rows', 'tribe'));
     }
 
     public function update(Request $request, Camp $camp): RedirectResponse

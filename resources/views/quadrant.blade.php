@@ -43,6 +43,14 @@
                             {{ $color===''?'Sem cor definida':'Tribo '.$color }}
                             <span class="ml-auto rounded-full bg-stone-100 px-3 text-sm" data-count>{{ count($groups[$color]??[]) }}</span>
                         </h2>
+                        @if($color)
+                            <div class="my-2 flex flex-wrap gap-4 text-sm print:hidden" data-saved-links>
+                                <a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>'campista','tribo'=>$color]) }}">Inscrições →</a>
+                                @can('manage-finance')
+                                    <a class="dash-link" href="{{ route('finance.fees',['edicao'=>$camp->id,'tribo'=>$color]) }}">Pagamentos →</a>
+                                @endcan
+                            </div>
+                        @endif
                         <div data-members class="mt-2 divide-y divide-black/10">
                             @foreach($groups[$color]??[] as $person)
                                 <div class="flex items-center justify-between gap-2 py-2 text-sm print:py-1" data-member="{{ $person->id }}" data-peers="{{ json_encode($graph['edges'][$person->id]) }}">

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FinancialEntryRequest;
 use App\Models\Camp;
 use App\Models\CampTask;
+use App\Models\Registration;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -39,8 +40,12 @@ class DashboardController extends Controller
         };
 
         $counts = $camp->registrationCounts();
+        $tribes = $request->user()->can('manage-counts')
+            ? $camp->registrations()->where('profile', 'campista')->select('profile', 'details')->cursor()
+                ->countBy(fn (Registration $row): string => $row->tribeColor() ?? 'pendente')->all()
+            : [];
 
-        return view('dashboard', compact('camp', 'camps', 'tasks', 'pending', 'countdown', 'summary', 'counts'));
+        return view('dashboard', compact('camp', 'camps', 'tasks', 'pending', 'countdown', 'summary', 'counts', 'tribes'));
     }
 
     public function counts(Request $request, Camp $camp): RedirectResponse

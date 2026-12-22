@@ -23,6 +23,11 @@
         <p class="mt-3 text-sm text-muted">A mudança vale para fichas novas e sem pagamento anterior. O primeiro recebimento fixa o preço da ficha. Use 0 para isentar a categoria.</p>
     </details>
     @if($camp->camper_fee!==null)
+        @if($tribe)
+            <div class="mb-3 flex items-center gap-3"><x-tribe-badge :color="$tribe==='pendente'?null:$tribe" />
+                <a class="dash-link" href="{{ route('finance.fees',['edicao'=>$camp->id]) }}">Ver toda a edição</a>
+            </div>
+        @endif
         <dl class="mb-4 grid gap-3 sm:grid-cols-3">
             @foreach(['Total das fichas'=>$expected,'Recebido nas fichas'=>$received,'Saldo sem vínculo'=>$expected-$received] as $label=>$value)
                 <div class="dash-panel"><dt class="text-sm text-muted">{{ $label }}</dt><dd class="text-xl font-semibold">R$ {{ $money($value) }}</dd></div>
@@ -30,13 +35,14 @@
         </dl>
     @endif
     @if($unlinked)
-        <p class="mb-4 rounded-xl bg-orange-100 p-4 text-sm text-orange-900">Existem R$ {{ $money($unlinked) }} em entradas de inscrições sem ficha vinculada. Elas já estão no financeiro e não reduzem o saldo acima. Confira os lotes antes de cobrar. Não registre novamente valores já recebidos.</p>
+        <p class="mb-4 rounded-xl bg-orange-100 p-4 text-sm text-orange-900">Existem R$ {{ $money($unlinked) }} em entradas da edição inteira sem ficha vinculada. Elas já estão no financeiro e não reduzem o saldo acima. Confira os lotes antes de cobrar. Não registre novamente valores já recebidos.</p>
     @endif
     @if($selected)
         @php($fee=$selected->fee($camp))
         <section class="dash-panel mb-5" id="receber">
             <a class="dash-link float-right" href="{{ request()->fullUrlWithoutQuery('ficha') }}">Fechar</a>
             <h2 class="text-xl font-semibold">#{{ $selected->id }} · {{ $selected->name }}</h2>
+            @if($selected->tribeColor())<x-tribe-badge :color="$selected->tribeColor()" />@endif
             <p class="mt-1 text-sm">{{ ucfirst($selected->profile) }} · {{ $selected->paymentStatus($camp) }} @if($fee) · Total R$ {{ $money($fee) }} · Restam R$ {{ $money($fee-$selected->paid) }} @endif</p>
             @foreach($selected->payments as $entry)
                 <p class="mt-2 text-sm text-muted">#{{ $entry->id }} · {{ $entry->paid_on->format('d/m/Y') }} · {{ $entry->method }} · {{ \App\Models\FinancialEntry::ACCOUNTS[$entry->account] }} · R$ {{ $money($entry->amount_cents) }}</p>
@@ -62,12 +68,13 @@
         </section>
     @endif
     <section class="dash-panel">
-        <form class="mb-4 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4" action="{{ route('finance.fees') }}">
+        <form class="mb-4 grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-5" action="{{ route('finance.fees') }}">
             <input type="hidden" name="edicao" value="{{ $camp->id }}">
             <label>Nome ou nº da ficha<input name="busca" type="search" value="{{ request()->string('busca') }}"></label>
             <label>Perfil<select name="tipo" class="finance-select"><option value="">Todos</option>
                 @foreach(['servo','campista'] as $type)<option value="{{ $type }}" @selected(request('tipo')===$type)>{{ ucfirst($type) }}</option>@endforeach
             </select></label>
+            <label>Tribo<x-tribe-filter /></label>
             <label>Situação<select class="finance-select" name="situacao"><option value="">Todas</option>
                 @foreach(['Sem pagamento vinculado','Parcial','Paga','Isenta','Sem valor'] as $state)<option @selected(request('situacao')===$state)>{{ $state }}</option>@endforeach
             </select></label>
@@ -76,6 +83,7 @@
         @forelse($rows as $row)
             <a class="flex flex-wrap items-center gap-3 border-t border-black/10 py-4 text-sm hover:bg-stone-50" href="{{ request()->fullUrlWithQuery(['ficha'=>$row->id,'edicao'=>$camp->id]) }}">
                 <div class="mr-auto"><strong>{{ $row->name }}</strong><p class="text-muted">#{{ $row->id }} · {{ ucfirst($row->profile) }}</p></div>
+                @if($row->tribeColor())<x-tribe-badge :color="$row->tribeColor()" />@endif
                 @if($row->fee($camp)!==null)<span>R$ {{ $money($row->paid) }} de R$ {{ $money($row->fee($camp)) }}</span>@endif
                 <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold">{{ $row->paymentStatus($camp) }}</span>
                 <span class="dash-link">Ver ficha →</span>

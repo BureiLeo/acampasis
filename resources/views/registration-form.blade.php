@@ -6,6 +6,11 @@
                 <h1 class="text-3xl font-semibold tracking-tight">Ficha de inscrição</h1>
                 <p class="mt-1 text-sm text-muted">{{ $registration ? 'Editar cadastro #'.$registration->id : ($camp ? 'Preencha e salve a ficha ou imprima em branco.' : 'Cadastre uma edição para salvar inscrições.') }}</p>
             </div>
+            @if($registration?->tribeColor())
+                <a class="print:hidden" href="{{ route('registrations.index',['edicao'=>$camp->id,'tipo'=>'campista','tribo'=>$registration->tribeColor()]) }}" title="Ver campistas desta tribo">
+                    <x-tribe-badge :color="$registration->tribeColor()" />
+                </a>
+            @endif
             @if($registration && auth()->user()->can('manage-finance'))
                 <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id,'ficha'=>$registration->id]) }}">Ver pagamento</a>
             @endif
@@ -116,20 +121,7 @@
                         @foreach(['number'=>'Nº de inscrição','registered_on'=>'Data de inscrição','destination'=>'Destino'] as $key=>$label)
                             <label class="sm:col-span-2" style="--span:2">
                                 @if($label==='Destino')
-                                    @foreach(['campista'=>['tribe','Tribo'],'servo'=>['checked_by','Conferido por']] as $profile=>[$field,$caption])
-                                        <span data-profile="{{ $profile }}">{{ $caption }}
-                                            @if($field==='tribe')
-                                                <select name="tribe" class="finance-select">
-                                                    <option value="">Sem cor</option>
-                                                    @foreach(array_unique(array_filter([...array_keys(\App\Models\Registration::TRIBES),$registration?->details['tribe']??null])) as $tribe)
-                                                        <option @selected(($values['tribe']??'')===$tribe)>{{ $tribe }}</option>
-                                                    @endforeach
-                                                </select>
-                                            @else
-                                                <input name="{{ $field }}" value="{{ $values[$field]??'' }}" maxlength="180">
-                                            @endif
-                                            <span class="sheet-value hidden"></span></span>
-                                    @endforeach
+                                    <span data-profile="servo">Conferido por<input name="checked_by" value="{{ $values['checked_by']??'' }}" maxlength="180"><span class="sheet-value hidden"></span></span>
                                 @else
                                     {{ $label }}
                                     <input name="{{ $key }}" value="{{ $values[$key]??'' }}" type="{{ $label==='Data de inscrição'?'date':'text' }}" maxlength="180">
