@@ -37,6 +37,7 @@ class RegistrationFormController extends Controller
         abort_unless($kind, 404);
         $draft = $request->session()->pull('invite_'.$token);
         $values = $draft ? decrypt($draft) : [];
+        $values = $this->displayValues($values);
         $sent = $request->session()->pull('sent_'.$token, false);
 
         return response()->view('team-invite', compact('kind', 'camp', 'token', 'values', 'sent'))->header('Cache-Control', 'private, no-store')->header('Referrer-Policy', 'no-referrer')->header('X-Robots-Tag', 'noindex, nofollow');
@@ -126,6 +127,18 @@ class RegistrationFormController extends Controller
         return $this->form($request, $registration);
     }
 
+    private function displayValues(array $values): array
+    {
+        if (isset($values['birth_date'])) {
+            $values['birth_date'] = preg_replace('/^(\d{4})-(\d{2})-(\d{2})$/D', '$3/$2/$1', (string) $values['birth_date']);
+        }
+        if (! empty($values['separate_from'])) {
+            $values['has_contacts'] ??= 'sim';
+        }
+
+        return $values;
+    }
+
     public function form(Request $request, ?Registration $registration = null): View
     {
         [$camps,$camp] = $this->selectCamp($request);
@@ -138,15 +151,17 @@ class RegistrationFormController extends Controller
         }
         abort_unless(in_array($role, ['campista', 'servo'], true), 404);
         $values = $draft + ($registration ? ['name' => $registration->name] + $registration->details : []);
+        $values = $this->displayValues($values);
         $sections = [
             'Dados pessoais' => [
                 'name' => ['Nome completo', 4], 'badge' => ['Nome para o crachá', 2],
                 'birth_date' => ['Data de nascimento', 2], 'phone' => ['Telefone de contato', 2], 'email' => ['E-mail', 2],
                 'cpf' => ['CPF', 2], 'city' => ['Cidade e estado', 2], 'community' => ['Paróquia ou comunidade', 2],
+                'address' => ['Endereço (rua, número e bairro)', 6],
                 'shirt' => ['Tamanho da camiseta', 2], 'shirt_notes' => ['Outro tamanho ou observações sobre a camiseta', 4],
             ],
             'Participação como campista' => [
-                'address' => ['Endereço', 4], 'favorite_food' => ['Comida favorita', 2],
+                'favorite_food' => ['Comida favorita', 6],
                 'experience' => ['Já participou de um acampamento? Qual?', 3], 'invited_by' => ['Quem convidou você?', 3],
                 'separate_from' => ['Tem algum parente ou amigo próximo que vai fazer o acampamento?', 6],
                 'expectations' => ['O que espera desta experiência?', 6],
@@ -162,7 +177,7 @@ class RegistrationFormController extends Controller
                 'guardian' => ['Responsável legal, se menor de idade', 4], 'guardian_phone' => ['Telefone do responsável', 2],
             ],
             'Cuidados durante o acampamento' => [
-                'allergies' => ['Alergias e restrições alimentares', 3], 'medication' => ['Medicamentos de uso contínuo', 3],
+                'allergies' => ['Alergias', 6], 'dietary_restrictions' => ['Restrições alimentares', 6], 'medication' => ['Medicamentos de uso contínuo', 6],
                 'care' => ['Acessibilidade ou outros cuidados necessários', 6],
             ],
         ];
@@ -202,7 +217,7 @@ class RegistrationFormController extends Controller
                 }
                 $record->name = $data['name'];
                 $record->coordinator = $invite ? $invite->kind === 'coordenador' : ($data['coordinator'] ?? $record->coordinator ?? false);
-                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision', 'coordinator', 'has_contacts'])->all();
+                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision', 'coordinator'])->all();
                 if (isset($details['cpf'])) {
                     $cpf = preg_replace('/\D/', '', $details['cpf']);
                     $record->cpf_hash = hash_hmac('sha256', $edition->id.':'.$cpf, config('app.key'));

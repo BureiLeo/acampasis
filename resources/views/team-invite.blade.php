@@ -41,18 +41,17 @@
                 </label>
                 @endunless
                 <label class="{{ $camper?'sm:col-span-2':'' }}">Tamanho da camiseta
-                    <select class="finance-select" name="shirt" required>
+                    <select class="finance-select" name="shirt" data-followup="shirt_notes" required>
                         <option value="">Selecione o tamanho</option>
                         @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values['shirt']??'')===$size)>{{ $size }}</option>@endforeach
                     </select>
                 </label>
-                <label class="sm:col-span-2">Outro tamanho ou observação sobre a camiseta (opcional)<input name="shirt_notes" maxlength="180" value="{{ $values['shirt_notes']??'' }}"></label>
+                <label class="sm:col-span-2">Se escolheu Outro, informe o tamanho<input name="shirt_notes" maxlength="180" value="{{ $values['shirt_notes']??'' }}"></label>
             </section>
             <section class="dash-panel grid gap-4 sm:grid-cols-2">
                 <h2 class="sm:col-span-2">Seus dados</h2>
-                @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento','date'],'cpf'=>['CPF','text']]+($camper?[
-                    'phone'=>['Telefone pessoal (opcional)','tel'],
-                    'address'=>['Endereço completo, com cidade e estado','text'],
+                @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento (DD/MM/AAAA)','text'],'cpf'=>['CPF','text'],'city'=>['Cidade e estado','text'],'address'=>['Endereço (rua, número e bairro)','text']]+($camper?[
+                    'phone'=>['Telefone pessoal','tel'],
                     'community'=>['Paróquia','text'],
                     'favorite_food'=>['Comida favorita','text'],
                     'emergency_name'=>['Nome do contato de emergência','text'],
@@ -68,40 +67,26 @@
                                 @endforeach
                             </select>
                         @else
-                            <input @required(!$camper || $key!=='phone') type="{{ $type }}" name="{{ $key }}" value="{{ $values[$key]??'' }}" maxlength="180"
+                            <input required type="{{ $type }}" name="{{ $key }}" value="{{ $values[$key]??'' }}" maxlength="{{ $key==='birth_date'?10:180 }}"
                                 @if($key==='cpf') data-mask="cpf" inputmode="numeric" placeholder="000.000.000-00" @endif
                                 @if($type==='tel') data-mask="phone" placeholder="(00) 00000-0000" @endif
-                                @if($type==='date') max="{{ today()->toDateString() }}" @endif>
+                                @if($key==='birth_date') data-mask="birth" inputmode="numeric" placeholder="DD/MM/AAAA" autocomplete="bday" @endif>
                         @endif
                     </label>
+                @endforeach
+            </section>
+            <section class="dash-panel grid gap-4">
+                <h2>Saúde e alimentação</h2>
+                <p class="text-sm text-muted">A equipe usará essas respostas para organizar as refeições e os cuidados durante o acampamento.</p>
+                @foreach(\App\Http\Requests\RegistrationRequest::HEALTH as $field=>[$question,$prompt])
+                    <x-registration-question :field="$field" :question="$question" :prompt="$prompt" :values="$values" />
                 @endforeach
             </section>
             @if($camper)
                 <section class="dash-panel grid gap-4">
                     <h2>Amigos e parentes</h2>
-                    <label>Algum amigo próximo ou parente também vai participar como campista?
-                        <select name="has_contacts" class="finance-select" required>
-                            <option value="">Selecione</option>
-                            <option value="nao" @selected(($values['has_contacts']??'')==='nao')>Não</option>
-                            <option value="sim" @selected(($values['has_contacts']??'')==='sim')>Sim</option>
-                        </select>
-                    </label>
-                    <label>Se sim, informe os nomes completos
-                        <span class="block text-sm font-normal text-muted">Separe os nomes com vírgulas. Exemplo: Ana Lopes, João Ribeiro.</span>
-                        <input name="separate_from" maxlength="2000" value="{{ $values['separate_from']??'' }}">
-                    </label>
+                    <x-registration-question field="separate_from" question="Algum amigo próximo ou parente também vai participar como campista?" prompt="Nomes completos, separados por vírgulas" :values="$values" />
                 </section>
-                <script>
-                    const choice = document.querySelector('[name="has_contacts"]');
-                    const names = document.querySelector('[name="separate_from"]');
-                    function updateContacts() {
-                        names.required = choice.value === 'sim';
-                        names.disabled = !names.required;
-                        names.closest('label').hidden = !names.required;
-                    }
-                    choice.addEventListener('change', updateContacts);
-                    updateContacts();
-                </script>
             @endif
             <p class="text-sm text-muted">A organização usará esses dados para a inscrição e o contato sobre o acampamento. Confira os dados antes de enviar.</p>
             <button class="primary justify-center">Enviar inscrição como {{ $kind }}</button>

@@ -66,19 +66,23 @@
                         </h3>
                         <div class="sheet-grid grid gap-4 sm:grid-cols-6">
                             @foreach($fields as $key=>[$label,$width])
+                                @if(isset(\App\Http\Requests\RegistrationRequest::HEALTH[$key]) || $key==='separate_from')
+                                    @php([$question,$prompt]=\App\Http\Requests\RegistrationRequest::HEALTH[$key]??[$label,'Nomes completos separados por vírgulas ou números das fichas com #'])
+                                    <div class="sm:col-span-6" style="--span:6">
+                                        @if($key==='allergies' && isset($values['allergies']) && !isset($values['has_allergies']))
+                                            <p class="text-sm text-muted">O registro anterior reunia alergias e restrições alimentares. Confira os dados antes de salvar.</p>
+                                        @endif
+                                        <x-registration-question :field="$key" :question="$question" :prompt="$prompt" :values="$values" />
+                                    </div>
+                                    @continue
+                                @endif
                                 <label class="{{ [1=>'sm:col-span-1',2=>'sm:col-span-2',3=>'sm:col-span-3',4=>'sm:col-span-4',6=>'sm:col-span-6'][$width] }}" style="--span:{{ $width }}">
                                     @php($common = in_array($key,\App\Http\Requests\RegistrationRequest::COMMON,true))
-                                    @php($onlineCamper = $registration?->profile==='campista' && $registration->self_registered)
-                                    @if($onlineCamper)
-                                        @php($common = in_array($key,['name','birth_date','cpf','address','community','favorite_food','emergency_name','emergency_phone','shirt'],true))
-                                    @endif
                                     @php($mandatory = $common || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
+                                    @php($camperRequired = $common || in_array($key,\App\Http\Requests\RegistrationRequest::CAMPERS,true))
                                     {{ $label }} @if($mandatory)<span data-profile="servo" class="text-red-700" aria-hidden="true">*</span>@endif
-                                    @if($common)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif
-                                    @if($key==='separate_from')
-                                        <small class="block font-normal text-muted print:hidden">Separe os nomes completos por vírgulas ou use o número da ficha, como #123. Deixe vazio se não houver.</small>
-                                        <input name="separate_from" value="{{ $values[$key]??'' }}" maxlength="2000" placeholder="Nome completo, #123">
-                                    @elseif($key==='team')
+                                    @if($camperRequired)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif
+                                    @if($key==='team')
                                         <select name="team" class="finance-select" data-servo-required @required($role==='servo')>
                                             <option value="">Selecione a equipe</option>
                                             @foreach(array_unique(array_filter([...\App\Models\Registration::TEAMS,$registration?->details['team']??null])) as $team)
@@ -93,17 +97,19 @@
                                             @endforeach
                                         </select>
                                     @elseif($label==='Tamanho da camiseta')
-                                        <select name="shirt" class="finance-select" @if($onlineCamper) data-common-required required @else data-servo-required @required($role==='servo') @endif>
+                                        <select name="shirt" class="finance-select" data-servo-required data-common-required required>
                                             <option value="">Selecione</option>
                                             @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values[$key]??null)===$size)>{{ $size }}</option>@endforeach
                                         </select>
                                     @else
-                                        <input type="{{ match($label){'Data de nascimento'=>'date','E-mail'=>'email',default=>str_contains($label,'Telefone')?'tel':'text'} }}"
+                                        <input type="{{ match($label){'E-mail'=>'email',default=>str_contains($label,'Telefone')?'tel':'text'} }}"
                                             name="{{ $key }}" value="{{ $values[$key]??'' }}"
                                             @if($common) data-common-required @endif
-                                            @if($mandatory) data-servo-required @required($role==='servo') @endif
-                                            @if($common && $role==='campista') required @endif
+                                            @if($mandatory) data-servo-required @endif
+                                            @if($camperRequired) data-camper-required @endif
+                                            @required($role==='campista'?$camperRequired:$mandatory)
                                             @if($label==='CPF') data-mask="cpf" inputmode="numeric" placeholder="000.000.000-00" pattern="[0-9]{11}|[0-9]{3}\.[0-9]{3}\.[0-9]{3}\x2D[0-9]{2}" title="Digite os 11 números do CPF, com ou sem pontuação."
+                                            @elseif($key==='birth_date') data-mask="birth" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10"
                                             @elseif(str_ends_with($key,'phone')) data-mask="phone" placeholder="(00) 00000-0000"
                                             @else maxlength="180" @endif>
                                     @endif

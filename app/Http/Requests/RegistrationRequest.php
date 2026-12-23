@@ -13,9 +13,17 @@ use Illuminate\Validation\ValidationException;
 
 class RegistrationRequest extends FormRequest
 {
-    public const COMMON = ['name', 'birth_date', 'phone'];
+    public const HEALTH = [
+        'allergies' => ['Você tem alguma alergia?', 'Quais alergias?'],
+        'dietary_restrictions' => ['Você tem alguma restrição alimentar?', 'Quais restrições alimentares?'],
+        'medication' => ['Você toma algum medicamento de uso contínuo?', 'Quais medicamentos?'],
+    ];
 
-    public const WORKERS = ['cpf', 'sex', 'external_phone', 'team', 'shirt'];
+    public const COMMON = ['name', 'birth_date', 'phone', 'city', 'address', 'cpf', 'shirt'];
+
+    public const WORKERS = ['sex', 'external_phone', 'team'];
+
+    public const CAMPERS = ['community', 'favorite_food', 'emergency_name', 'emergency_phone'];
 
     public function authorize(): bool
     {
@@ -28,11 +36,19 @@ class RegistrationRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $birth = $this->input('birth_date');
+        if (is_string($birth) && preg_match('~^(\d{2})/?(\d{2})/?(\d{4})$~D', $birth, $parts)) {
+            $this->merge(['birth_date' => "$parts[3]-$parts[2]-$parts[1]"]);
+        }
         if ($this->routeIs('invite.submit')) {
             $kind = DB::table('team_invites')->where('camp_id', $this->route('camp')->id)->where('token', $this->route('token'))->value('kind');
             abort_unless(isset(Registration::INVITES[$kind]), 404);
             $camper = $kind === 'campista';
-            $this->replace($this->only([...self::COMMON, 'cpf', 'shirt', 'shirt_notes', 'submission', ...($camper ? ['address', 'community', 'favorite_food', 'emergency_name', 'emergency_phone', 'has_contacts', 'separate_from'] : self::WORKERS)]));
+            $health = [];
+            foreach (array_keys(self::HEALTH) as $field) {
+                array_push($health, $field, 'has_'.$field);
+            }
+            $this->replace($this->only([...$health, ...self::COMMON, 'shirt_notes', 'submission', ...($camper ? [...self::CAMPERS, 'has_contacts', 'separate_from'] : self::WORKERS)]));
             $this->merge(['camp_id' => $this->route('camp')->id, 'profile' => $camper ? 'campista' : 'servo', 'registered_on' => today()->toDateString(), 'number' => null, 'checked_by' => null]);
         }
     }
@@ -50,7 +66,11 @@ class RegistrationRequest extends FormRequest
             'emergency_phone' => ['bail', 'nullable', 'string', $this->validatePhone(...)],
             'email' => 'nullable|email|max:180',
             'registered_on' => 'nullable|date_format:Y-m-d',
-            'shirt' => ['required_if:profile,servo', 'nullable', Rule::in(Registration::SIZES)],
+            'shirt' => ['required', Rule::in(Registration::SIZES)],
+            'shirt_notes' => ['required_if:shirt,Outro', 'nullable', 'string', 'max:180'],
+            'cpf' => ['bail', 'required', 'string', $this->validateCpf(...)],
+            'city' => 'required|string|max:180',
+            'address' => 'required|string|max:180',
         ];
         if ($registration) {
             $rules['camp_id'][] = Rule::in([$registration->camp_id]);
@@ -59,9 +79,8 @@ class RegistrationRequest extends FormRequest
         } else {
             $rules['submission'] = 'required|uuid';
         }
-        $optional = ['badge', 'city', 'community', 'shirt_notes', 'emergency_name', 'relationship', 'guardian', 'allergies', 'medication', 'care', 'number'];
+        $optional = ['badge', 'community', 'emergency_name', 'relationship', 'guardian', 'care', 'number'];
         if ($this->input('profile') === 'servo') {
-            $rules['cpf'] = ['bail', 'required', 'string', $this->validateCpf(...)];
             $rules['external_phone'] = $rules['phone'];
             $rules['sex'] = ['required', Rule::in(['Masculino', 'Feminino'])];
             $teams = Registration::TEAMS;
@@ -81,19 +100,16 @@ class RegistrationRequest extends FormRequest
             $rules[$key] = 'nullable|string|max:180';
         }
 
+        foreach (array_keys(self::HEALTH) as $field) {
+            $rules['has_'.$field] = ['required', Rule::in(['sim', 'nao'])];
+            $rules[$field] = ['exclude_unless:has_'.$field.',sim', 'required', 'string', 'max:180'];
+        }
         if ($this->input('profile') === 'campista') {
-            if ($this->routeIs('invite.submit')) {
-                $rules['has_contacts'] = ['required', Rule::in(['sim', 'nao'])];
-                $rules['separate_from'] = ['exclude_unless:has_contacts,sim', 'required', 'string', 'max:2000', 'regex:/\p{L}/u'];
-            }
-            $public = $this->routeIs('invite.submit') || $registration?->self_registered;
-            $required = $public ? 'required' : 'nullable';
-            $rules['cpf'] = ['bail', $public || isset($registration?->details['cpf']) ? 'required' : 'nullable', 'string', $this->validateCpf(...)];
-            $rules['phone'] = ['bail', $public ? 'nullable' : 'required', 'string', $this->validatePhone(...)];
-            $rules['emergency_phone'] = ['bail', $required, 'string', $this->validatePhone(...)];
-            $rules['shirt'] = [$required, Rule::in(Registration::SIZES)];
-            foreach (['address', 'community', 'favorite_food', 'emergency_name'] as $field) {
-                $rules[$field] = [$required, 'string', 'max:180'];
+            $rules['has_contacts'] = ['required', Rule::in(['sim', 'nao'])];
+            $rules['separate_from'] = ['exclude_unless:has_contacts,sim', 'required', 'string', 'max:2000', $this->routeIs('invite.submit') ? 'regex:/\p{L}/u' : 'regex:/[\p{L}#]/u'];
+            $rules['emergency_phone'] = $rules['phone'];
+            foreach (['community', 'favorite_food', 'emergency_name'] as $field) {
+                $rules[$field] = 'required|string|max:180';
             }
         }
 
@@ -132,12 +148,12 @@ class RegistrationRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
+        return ['birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
     }
 
     public function attributes(): array
     {
-        return ['name' => 'nome completo', 'birth_date' => 'data de nascimento', 'phone' => 'telefone de contato', 'external_phone' => 'telefone para contato externo', 'team' => 'equipe', 'shirt' => 'tamanho da camiseta', 'sex' => 'sexo', 'cpf' => 'CPF', 'has_contacts' => 'parentes ou amigos', 'separate_from' => 'nome dos parentes ou amigos', 'address' => 'endereço', 'community' => 'paróquia', 'favorite_food' => 'comida favorita', 'emergency_name' => 'nome do contato de emergência', 'emergency_phone' => 'telefone de emergência'];
+        return ['has_allergies' => 'presença de alergias', 'allergies' => 'descrição das alergias', 'has_dietary_restrictions' => 'presença de restrições alimentares', 'dietary_restrictions' => 'descrição das restrições alimentares', 'has_medication' => 'uso contínuo de medicamentos', 'medication' => 'nome dos medicamentos', 'name' => 'nome completo', 'birth_date' => 'data de nascimento', 'phone' => 'telefone de contato', 'external_phone' => 'telefone para contato externo', 'team' => 'equipe', 'shirt' => 'tamanho da camiseta', 'sex' => 'sexo', 'cpf' => 'CPF', 'has_contacts' => 'parentes ou amigos', 'separate_from' => 'nome dos parentes ou amigos', 'city' => 'cidade e estado', 'shirt_notes' => 'outro tamanho de camiseta', 'address' => 'endereço', 'community' => 'paróquia', 'favorite_food' => 'comida favorita', 'emergency_name' => 'nome do contato de emergência', 'emergency_phone' => 'telefone de emergência'];
     }
 
     protected function failedValidation(Validator $validator): void

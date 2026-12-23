@@ -20,7 +20,7 @@ class RegistrationFormTest extends TestCase
 
     private function participant(Camp $camp): array
     {
-        return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '2002-01-01'];
+        return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '01012002', 'city' => 'Candói', 'address' => 'Rua B', 'cpf' => '52998224725', 'shirt' => 'G', 'community' => 'Santa Clara', 'favorite_food' => 'Arroz', 'emergency_name' => 'João', 'emergency_phone' => '42999887766', 'has_contacts' => 'nao', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'nao', 'has_medication' => 'nao', 'allergies' => 'Restrição privada'];
     }
 
     public function test_print_uses_all_filtered_rows_without_exposing_private_fields(): void
@@ -148,13 +148,13 @@ class RegistrationFormTest extends TestCase
         }
     }
 
-    public function test_only_worker_profile_requires_the_eight_confirmed_fields(): void
+    public function test_profile_forms_show_required_identity_and_address_fields(): void
     {
         $this->withoutVite();
         $this->actingAs(User::factory()->create(['role' => 'secretaria', 'active' => true]));
         $url = route('registrations.form');
         $worker = $this->get($url.'?tipo=servo')->assertOk();
-        $this->assertSame(8, preg_match_all('/data-servo-required\s+required/', $worker->getContent()));
+        $worker->assertSee('DD/MM/AAAA')->assertSee('Cidade e estado')->assertSee('Endereço (rua, número e bairro)')->assertSee('has_medication');
         foreach (['Nome completo', 'Data de nascimento', 'CPF', 'Sexo', 'Equipe em que vai servir', 'Telefone de contato', 'Telefone para contato externo', 'Tamanho da camiseta'] as $label) {
             $worker->assertSee($label.' <span data-profile="servo"', false);
         }

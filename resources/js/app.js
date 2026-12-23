@@ -3,6 +3,15 @@ import { initSimulator } from './simulator.js';
 
 function formatRegistrationField(field) {
     const raw = field.value;
+    if (field.dataset.mask === 'birth') {
+        const digits = raw.replace(/\D/g, '');
+        if (digits.length > 8 || /[^\d/]/.test(raw)) return;
+        const left = raw.slice(0,field.selectionStart).replace(/\D/g,'').length;
+        field.value = digits.replace(/^(\d{2})(\d)/,'$1/$2').replace(/^(\d{2}\/\d{2})(\d)/,'$1/$2');
+        const cursor = left + Number(left > 2) + Number(left > 4);
+        field.setSelectionRange(cursor,cursor);
+        return;
+    }
     const phone = field.dataset.mask === 'phone';
     const local = phone ? raw.replace(/^\s*\+55\s*/, '') : raw;
     const digits = local.replace(/\D/g, '');
@@ -31,6 +40,18 @@ document.querySelectorAll('input[data-mask]').forEach(field => {
     field.addEventListener('input', () => formatRegistrationField(field));
 });
 
+function syncQuestions() {
+    document.querySelectorAll('[data-followup]').forEach(choice => {
+        const details = choice.form.elements.namedItem(choice.dataset.followup);
+        const show = choice.value === (choice.name === 'shirt' ? 'Outro' : 'sim');
+        details.required = show && !choice.disabled;
+        details.disabled = choice.disabled || (!show && Boolean(choice.value));
+        details.closest('label').hidden = !show && !(details.value && !choice.value);
+    });
+}
+document.querySelectorAll('[data-followup]').forEach(choice => choice.addEventListener('change',syncQuestions));
+syncQuestions();
+
 const get = id => document.getElementById(id);
 if (get('registration-sheet')) {
     const edition = get('sheet-edition');
@@ -41,17 +62,21 @@ if (get('registration-sheet')) {
     get('clear-registration')?.addEventListener('click', () => {
         if (!confirm('Limpar todos os campos preenchidos?')) return;
         fields.querySelectorAll('article input,article select').forEach(field => field.value = '');
+        syncProfile();
     });
     const servant = document.querySelector('input[name="profile"][value="servo"]');
     function syncProfile() {
-        fields.querySelectorAll('[data-servo-required]').forEach(field => {
-            field.required = servant.checked || field.hasAttribute('data-common-required');
+        fields.querySelectorAll('[data-servo-required],[data-camper-required]').forEach(field => {
+            field.required = field.hasAttribute('data-common-required') || field.hasAttribute(servant.checked ? 'data-servo-required' : 'data-camper-required');
         });
+        fields.elements.shirt_notes.required = fields.elements.shirt.value === 'Outro';
         fields.querySelectorAll('[data-profile] input, [data-profile] select').forEach(field => {
             const profile = field.closest('[data-profile]').dataset.profile;
             field.disabled = profile !== 'todos' && profile !== (servant.checked ? 'servo' : 'campista');
         });
+        syncQuestions();
     }
+    fields.elements.shirt.addEventListener('change',syncProfile);
     document.querySelectorAll('input[name="profile"]').forEach(option => {
         option.addEventListener('change', syncProfile);
     });
@@ -63,7 +88,7 @@ if (get('registration-sheet')) {
                 field.matches('article input,article select') && field.getClientRects().length && field.value.trim()
             );
             if (servant.checked && filled) {
-                for (const field of fields.querySelectorAll('[data-servo-required]')) {
+                for (const field of fields.querySelectorAll('article :required:not(:disabled)')) {
                     field.value = field.value.trim();
                     if (!field.reportValidity()) return;
                 }
@@ -74,7 +99,7 @@ if (get('registration-sheet')) {
     window.addEventListener('beforeprint', () => {
         updateTitle();
         fields.querySelectorAll('article input,article select').forEach(field => {
-            field.nextElementSibling.textContent = field.name === 'coordinator' ? field.selectedOptions[0].textContent : field.type === 'date'
+            field.nextElementSibling.textContent = field.disabled ? '' : field.name === 'coordinator' || (field.name.startsWith('has_') && field.value) ? field.selectedOptions[0].textContent : field.type === 'date'
                 ? field.value.split('-').reverse().join('/') : field.value;
         });
     });
