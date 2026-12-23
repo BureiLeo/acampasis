@@ -66,6 +66,12 @@
                         </h3>
                         <div class="sheet-grid grid gap-4 sm:grid-cols-6">
                             @foreach($fields as $key=>[$label,$width])
+                                @if($key==='previous_teams')
+                                    <div class="sm:col-span-6" style="--span:6">
+                                        <x-service-history :values="$values" />
+                                    </div>
+                                    @continue
+                                @endif
                                 @if(isset(\App\Http\Requests\RegistrationRequest::HEALTH[$key]) || $key==='separate_from')
                                     @php([$question,$prompt]=\App\Http\Requests\RegistrationRequest::HEALTH[$key]??[$label,'Nomes completos separados por vírgulas ou números das fichas com #'])
                                     <div class="sm:col-span-6" style="--span:6">

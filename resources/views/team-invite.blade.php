@@ -76,6 +76,10 @@
                 @endforeach
             </section>
             <section class="dash-panel grid gap-4">
+                @unless($camper)
+                    <h2>Experiência como servo</h2>
+                    <x-service-history :values="$values" />
+                @endunless
                 <h2>Saúde e alimentação</h2>
                 <p class="text-sm text-muted">A equipe usará essas respostas para organizar as refeições e os cuidados durante o acampamento.</p>
                 @foreach(\App\Http\Requests\RegistrationRequest::HEALTH as $field=>[$question,$prompt])

@@ -98,13 +98,15 @@ class RegistrationFormTest extends TestCase
         $camp = $this->edition('Sul');
         $other = $this->edition('Norte');
         $url = route('registrations.store');
-        $this->post($url, ['profile' => 'servo'])->assertSessionHasErrors(['name', 'birth_date', 'phone', 'cpf', 'sex', 'external_phone', 'team', 'shirt']);
-        $worker = ['profile' => 'servo', 'cpf' => '123.456.789-09', 'sex' => 'Masculino', 'external_phone' => '(42) 3333-4567', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
+        $this->post($url, ['profile' => 'servo'])->assertSessionHasErrors(['name', 'birth_date', 'phone', 'cpf', 'sex', 'external_phone', 'team', 'shirt', 'has_previous_teams', 'has_returned']);
+        $worker = ['profile' => 'servo', 'has_previous_teams' => 'sim', 'previous_teams' => 'Música, Cozinha', 'has_returned' => 'sim', 'cpf' => '123.456.789-09', 'sex' => 'Masculino', 'external_phone' => '(42) 3333-4567', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
         $this->post($url, ['cpf' => '111.111.111-11', 'phone' => '(20) 99999-1234', 'external_phone' => '1191234567', 'sex' => 'texto', 'guardian_phone' => '123', 'emergency_phone' => '(42) 81234-5678'] + $worker)
             ->assertSessionHasErrors(['cpf', 'phone', 'external_phone', 'sex', 'guardian_phone', 'emergency_phone']);
         $this->post($url, $worker)->assertSessionHasNoErrors();
         $entry = $camp->registrations()->sole();
         $this->assertSame('Cozinha', $entry->details['team']);
+        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertSee('Música, Cozinha')->assertSee('Você já fez o Retorno?');
+        $this->put(route('registrations.update', [$camp, $entry]), ['revision' => 1, 'previous_teams' => '', 'has_returned' => ''] + $worker)->assertSessionHasErrors(['previous_teams', 'has_returned']);
         $this->assertStringNotContainsString($worker['cpf'], $entry->getRawOriginal('details'));
         $this->put(route('registrations.update', [$camp, $entry]), ['revision' => 1] + $worker)->assertSessionHasNoErrors();
         $second = ['submission' => (string) Str::uuid(), 'cpf' => '12345678909'] + $worker;
