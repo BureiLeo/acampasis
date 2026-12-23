@@ -33,6 +33,8 @@ class UserRequest extends FormRequest
             'password' => [$target ? 'nullable' : 'required', 'string', 'min:6', 'max:72', 'confirmed'],
         ];
         if (! $this->routeIs('setup')) {
+            $rules['permissions'] = ['sometimes', 'array:'.implode(',', array_keys(config('access.customizable')))];
+            $rules['permissions.*'] = ['required', 'string', Rule::in(['inherit', 'allow', 'deny'])];
             $rules['role'] = ['required', 'string', Rule::in(array_keys(config('access.roles')))];
             $rules['active'] = ['required', 'boolean'];
         }

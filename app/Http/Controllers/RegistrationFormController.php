@@ -109,6 +109,7 @@ class RegistrationFormController extends Controller
             $query->whereIn('id', $ids)->orderBy('name');
         }
         if ($request->boolean('imprimir')) {
+            abort_unless($request->user()->can('print-list'), 403);
             $registrations = $query->select('id', 'name', 'profile', 'coordinator', 'details')->reorder('name')->orderBy('id')->get();
             $title = match ($type) {
                 'campista' => $tribe === 'pendente' ? 'Campistas sem cor' : (isset(Registration::TRIBES[$tribe]) ? 'Tribo '.$tribe : 'Campistas'),
@@ -120,7 +121,7 @@ class RegistrationFormController extends Controller
         }
 
         $counts = $camp->registrationCounts();
-        $links = DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind');
+        $links = $request->user()->can('manage-invites') ? DB::table('team_invites')->where('camp_id', $camp->id)->pluck('token', 'kind') : collect();
         $registrations = $query->select('id', 'name', 'profile', 'created_at', 'details', 'coordinator', 'self_registered')->latest('id')->paginate(20)->withQueryString()->appends(['edicao' => $camp->id]);
 
         return view('registrations', compact('camps', 'camp', 'registrations', 'counts', 'links', 'type'));

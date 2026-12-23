@@ -35,10 +35,12 @@
                 <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5v5h5M8 12h8m-8 4h6"/></svg>
                 Inscrições
             </a>
+            @can('manage-quadrant')
             <a class="nav-item" href="{{ route('quadrant.index') }}" @if(request()->routeIs('quadrant.*')) aria-current="page" @endif>
                 <svg class="size-5" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>
                 Quadrante
             </a>
+            @endcan
         @endcan
         <a class="nav-item" href="{{ route('tasks.index') }}" @if(request()->routeIs('tasks.*')) aria-current="page" @endif><x-icon name="check"/> Tarefas</a>
         @can('manage-finance')

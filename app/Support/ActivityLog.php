@@ -59,6 +59,19 @@ class ActivityLog
         $area = self::AREAS[$model::class];
         $camp = $model instanceof Camp ? $model->id : ($model->camp_id ?? $request->route('camp')?->id);
         $summary = [];
+        if ($model instanceof User) {
+            $previous = $model->getOriginal('permission_overrides') ?? [];
+            foreach (config('access.customizable') as $key => $label) {
+                $mode = $model->permission_overrides[$key] ?? null;
+                if (($previous[$key] ?? null) !== $mode) {
+                    $summary[] = $label.match ($mode) {
+                        'allow' => ' — permitido',
+                        'deny' => ' — bloqueado',
+                        default => ' — padrão do perfil',
+                    };
+                }
+            }
+        }
         if ($model instanceof Registration) {
             $summary[] = $model->coordinator ? 'Coordenador' : ucfirst($model->profile);
             $action = match ($request->route()?->getName()) {

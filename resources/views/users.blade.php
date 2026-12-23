@@ -14,12 +14,12 @@
                     <h2 class="text-base!">{{ $user->name }}</h2>
                     <p class="text-sm text-muted">{{ $user->email }}</p>
                 </div>
-                <span>{{ config('access.roles')[$user->role] ?? 'Sem perfil' }}</span>
+                <span>{{ config('access.roles')[$user->role] ?? 'Sem perfil' }} @if($user->permission_overrides)<small class="block font-semibold text-emerald-800">Acesso personalizado</small>@endif</span>
                 <span class="rounded-full bg-[#eef2eb] px-3 py-1 text-sm">{{ $user->active ? 'Ativo' : 'Inativo' }}</span>
                 @if($user->is(auth()->user()))
                     <span class="text-sm text-muted">Você</span>
                 @else
-                    <a class="font-semibold underline" href="{{ route('users.edit',$user) }}">Editar</a>
+                    <a class="font-semibold underline" href="{{ route('users.edit',$user) }}">Editar acessos</a>
                 @endif
             </div>
         @endforeach

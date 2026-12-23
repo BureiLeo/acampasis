@@ -32,7 +32,7 @@
         <section class="dash-panel my-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2>Participantes</h2>
-                @can('manage-counts')
+                @can('edit-counts')
                     <a class="dash-link" href="{{ route('registrations.index',['edicao'=>$camp->id]) }}">Ver inscrições →</a>
                     <button class="dash-link" data-open="counts">{{ is_null($camp->campers) ? 'Informar totais' : 'Atualizar totais' }}</button>
                 @endcan
@@ -123,7 +123,7 @@
                 </section>
             @endcan
         </div>
-        @can('manage-counts')
+        @can('edit-counts')
             <x-totals id="counts" title="Totais de participantes" :camp="$camp">
                 <label>Campistas confirmados<input type="number" name="campers" required min="0" max="99999" value="{{ old('campers',$camp->campers) }}"></label>
                 <label>Servos confirmados<input type="number" name="volunteers" required min="0" max="99999" value="{{ old('volunteers',$camp->volunteers) }}"></label>

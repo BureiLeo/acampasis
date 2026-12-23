@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Camp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,5 +100,36 @@ class AccessTest extends TestCase
         $this->actingAs($user)->put('/senha', $this->account())->assertSessionHasErrorsIn('passwordChange', 'current_password');
         $this->put('/senha', $this->account() + ['current_password' => 'password'])->assertRedirect('/');
         $this->assertTrue(password_verify('senha-de-teste', $user->fresh()->password));
+    }
+
+    public function test_admin_can_customize_and_restore_permissions(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'active' => true]);
+        $user = User::factory()->create(['role' => 'secretaria', 'active' => true]);
+        $data = ['name' => $user->name, 'email' => $user->email, 'role' => 'secretaria', 'active' => 1];
+        $this->actingAs($admin)->get(route('users.edit', $user))->assertOk()->assertSee('Permissões personalizadas');
+        $this->put(route('users.update', $user), $data + ['permissions' => ['manage-tasks' => 'deny', 'manage-finance' => 'allow']])->assertSessionHasNoErrors();
+        $this->assertTrue($user->refresh()->can('manage-finance'));
+        $this->assertFalse($user->can('manage-tasks'));
+        $this->assertDatabaseHas('activity_logs', ['actor_id' => $admin->id, 'record_id' => $user->id, 'summary' => 'Gerenciar todas as tarefas — bloqueado · Consultar e alterar o financeiro — permitido']);
+        $this->put(route('users.update', $user), $data + ['permissions' => ['manage-users' => 'allow']])->assertSessionHasErrors('permissions');
+        $this->put(route('users.update', $user), $data + ['permissions' => ['manage-finance' => 'inherit', 'manage-tasks' => 'inherit']])->assertSessionHasNoErrors();
+        $this->assertNull($user->refresh()->permission_overrides);
+        $this->assertTrue($user->can('manage-tasks'));
+        $this->actingAs($user)->get('/financeiro')->assertForbidden();
+    }
+
+    public function test_list_only_access_does_not_grant_other_actions(): void
+    {
+        Camp::create(['name' => 'Serra', 'location' => 'Paraná', 'starts_on' => '2027-01-01', 'ends_on' => '2027-01-05']);
+        $user = User::factory()->create(['role' => 'equipe', 'active' => true, 'permission_overrides' => ['manage-counts' => 'allow']]);
+        $this->actingAs($user)->get('/inscricoes')->assertOk()->assertDontSee('Novo campista')->assertDontSee('Imprimir lista');
+        $this->get('/inscricoes?imprimir=1')->assertForbidden();
+        $this->get('/inscricoes/ficha')->assertForbidden();
+        $this->post('/inscricoes')->assertForbidden();
+        $this->get('/quadrante')->assertForbidden();
+        $this->get('/usuarios')->assertForbidden();
+        $user->active = false;
+        $this->assertFalse($user->can('manage-counts'));
     }
 }

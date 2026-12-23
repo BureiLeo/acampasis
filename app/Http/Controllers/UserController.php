@@ -48,8 +48,11 @@ class UserController extends Controller
             }
             $user->role = $request->validated('role');
             $user->active = $request->boolean('active');
+            if ($request->has('permissions')) {
+                $user->permission_overrides = array_filter($request->validated('permissions'), fn (string $mode): bool => $mode !== 'inherit') ?: null;
+            }
             $user->save();
-            if (! $user->active || $user->wasChanged(['password', 'role', 'email'])) {
+            if (! $user->active || $user->wasChanged(['password', 'role', 'email', 'permission_overrides'])) {
                 DB::table('sessions')->where('user_id', $user->id)->delete();
             }
         }, 3);

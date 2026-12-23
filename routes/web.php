@@ -32,15 +32,15 @@ if (app()->environment(['local', 'testing', 'production'])) {
         Route::post('/sair', [SessionController::class, 'destroy'])->name('logout');
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::middleware('can:manage-counts')->name('registrations.')->controller(RegistrationFormController::class)->scopeBindings()->group(function () {
-            Route::post('/edicoes/{camp}/convites/{kind}', 'manageInvite')->whereIn('kind', array_keys(Registration::INVITES))->name('invite');
+            Route::post('/edicoes/{camp}/convites/{kind}', 'manageInvite')->whereIn('kind', array_keys(Registration::INVITES))->can('manage-invites')->name('invite');
             Route::get('/inscricoes', 'index')->name('index');
-            Route::get('/inscricoes/ficha', 'form')->name('form');
-            Route::post('/inscricoes', 'save')->name('store');
-            Route::get('/edicoes/{camp}/inscricoes/{registration}', 'edit')->name('edit');
-            Route::put('/edicoes/{camp}/inscricoes/{registration}', 'save')->name('update');
+            Route::get('/inscricoes/ficha', 'form')->can('create-registration')->name('form');
+            Route::post('/inscricoes', 'save')->can('create-registration')->name('store');
+            Route::get('/edicoes/{camp}/inscricoes/{registration}', 'edit')->can('edit-registration')->name('edit');
+            Route::put('/edicoes/{camp}/inscricoes/{registration}', 'save')->can('edit-registration')->name('update');
         });
-        Route::get('/quadrante', [QuadrantController::class, 'index'])->can('manage-counts')->name('quadrant.index');
-        Route::put('/edicoes/{camp}/quadrante', [QuadrantController::class, 'update'])->can('manage-counts')->name('quadrant.update');
+        Route::get('/quadrante', [QuadrantController::class, 'index'])->middleware(['can:manage-counts', 'can:manage-quadrant'])->name('quadrant.index');
+        Route::put('/edicoes/{camp}/quadrante', [QuadrantController::class, 'update'])->middleware(['can:manage-counts', 'can:manage-quadrant'])->name('quadrant.update');
         Route::get('/historico', [ActivityController::class, 'index'])->can('manage-users')->name('activity.index');
         Route::get('/tarefas', [TaskController::class, 'index'])->name('tasks.index');
         Route::scopeBindings()->prefix('edicoes/{camp}/quadro')->name('tasks.')->controller(TaskController::class)->group(function () {
@@ -77,7 +77,7 @@ if (app()->environment(['local', 'testing', 'production'])) {
             Route::post('/edicoes/{camp}/lancamentos', [FinanceController::class, 'store'])->name('store');
             Route::patch('/edicoes/{camp}/lancamentos/{entry}/cancelar', [FinanceController::class, 'cancel'])->scopeBindings()->name('cancel');
         });
-        Route::put('/edicoes/{camp}/totais', [DashboardController::class, 'counts'])->can('manage-counts')->name('dashboard.counts');
+        Route::put('/edicoes/{camp}/totais', [DashboardController::class, 'counts'])->can('edit-counts')->name('dashboard.counts');
         Route::put('/edicoes/{camp}/financeiro', [DashboardController::class, 'finance'])->can('manage-finance')->name('dashboard.finance');
         Route::post('/edicoes/{camp}/tarefas', [DashboardController::class, 'addTask'])->can('manage-tasks')->name('tasks.store');
         Route::patch('/edicoes/{camp}/tarefas/{task}', [DashboardController::class, 'updateTask'])->scopeBindings()->can('manage-tasks')->name('tasks.update');

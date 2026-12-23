@@ -27,7 +27,7 @@
                 </div>
             </section>
             @foreach($graph['errors'] as $id=>$message)
-                <p class="mb-3 rounded-xl bg-orange-100 p-3 print:hidden">{{ $message }} <a class="dash-link" href="{{ route('registrations.edit',[$camp,$id]) }}">Corrigir ficha</a></p>
+                <p class="mb-3 rounded-xl bg-orange-100 p-3 print:hidden">{{ $message }} @can('edit-registration')<a class="dash-link" href="{{ route('registrations.edit',[$camp,$id]) }}">Corrigir ficha</a>@endcan</p>
             @endforeach
             <p data-warning role="alert" class="mb-3 text-red-800 print:hidden"></p>
             <div class="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-sm print:hidden">
