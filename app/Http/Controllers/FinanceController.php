@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FinancialEntryRequest;
 use App\Models\Camp;
 use App\Models\FinancialEntry;
+use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +117,14 @@ class FinanceController extends Controller
     public function assignAccount(Request $request, Camp $camp, FinancialEntry $entry): RedirectResponse
     {
         $data = $request->validate(['account' => ['required', Rule::in(array_keys(FinancialEntry::ACCOUNTS))]]);
-        $changed = $camp->entries()->whereKey($entry->id)->whereNull('account')->whereNull('cancelled_at')->update($data);
+        $changed = DB::transaction(function () use ($camp, $entry, $data): bool {
+            $changed = $camp->entries()->whereKey($entry->id)->whereNull('account')->whereNull('cancelled_at')->update($data);
+            if ($changed) {
+                ActivityLog::write('Financeiro', 'Conta definida', $entry->id, $camp->id, FinancialEntry::ACCOUNTS[$data['account']]);
+            }
+
+            return (bool) $changed;
+        });
 
         return to_route('finance.index', ['edicao' => $camp->id])->with('status', $changed ? 'Conta definida.' : 'Este lançamento não está pendente.');
     }
@@ -134,9 +142,16 @@ class FinanceController extends Controller
     public function cancel(Request $request, Camp $camp, FinancialEntry $entry): RedirectResponse
     {
         $data = $request->validate(['reason' => ['required', 'string', 'max:180']], ['reason.required' => 'Informe o motivo do cancelamento.', 'reason.max' => 'Use no máximo 180 caracteres.']);
-        $changed = $camp->entries()->whereKey($entry->id)->whereNull('cancelled_at')->update([
-            'reason' => $data['reason'], 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id,
-        ]);
+        $changed = DB::transaction(function () use ($camp, $entry, $data, $request): bool {
+            $changed = $camp->entries()->whereKey($entry->id)->whereNull('cancelled_at')->update([
+                'reason' => $data['reason'], 'cancelled_at' => now(), 'cancelled_by' => $request->user()->id,
+            ]);
+            if ($changed) {
+                ActivityLog::write('Financeiro', 'Lançamento cancelado', $entry->id, $camp->id, 'R$ '.number_format($entry->amount_cents / 100, 2, ',', '.'));
+            }
+
+            return (bool) $changed;
+        });
 
         return to_route('finance.index', ['edicao' => $camp->id])->with('status', $changed ? 'Lançamento cancelado.' : 'Este lançamento já estava cancelado.');
     }

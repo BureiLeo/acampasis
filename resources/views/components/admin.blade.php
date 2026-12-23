@@ -1,5 +1,7 @@
 @php($pageTitle = request()->routeIs('finance.*') ? 'Financeiro' : (request()->routeIs('dashboard') ? 'Dashboard' : (request()->routeIs('users.*') ? 'Usuários' : 'Acampamentos')))
-@if(request()->routeIs('tasks.*'))
+@if(request()->routeIs('activity.index'))
+    @php($pageTitle = 'Histórico de atividades')
+@elseif(request()->routeIs('tasks.*'))
     @php($pageTitle = 'Tarefas')
 @elseif(request()->routeIs('quadrant.*'))
     @php($pageTitle = 'Quadrante')
@@ -43,6 +45,9 @@
             <a class="nav-item" href="{{ route('finance.index') }}" @if(request()->routeIs('finance.*')) aria-current="page" @endif><x-icon name="wallet"/> Financeiro</a>
         @endcan
         @can('manage-users')
+            <a class="nav-item" href="{{ route('activity.index') }}" @if(request()->routeIs('activity.index')) aria-current="page" @endif>
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v6l4 2"/></svg> Histórico
+            </a>
             <a class="nav-item" href="{{ route('users.index') }}" @if(request()->routeIs('users.*')) aria-current="page" @endif><x-icon name="users"/> Usuários</a>
         @endcan
     </nav>

@@ -33,6 +33,8 @@ class TeamInviteTest extends TestCase
         $this->post($url, $data)->assertSessionHasNoErrors();
         $this->post($url, ['submission' => (string) Str::uuid()] + $data)->assertRedirect();
         $row = $camp->registrations()->sole();
+        $this->assertDatabaseHas('activity_logs', ['actor' => 'Inscrição pública', 'actor_id' => null, 'action' => 'Inscrição pelo link', 'record_id' => $row->id, 'camp_id' => $camp->id]);
+        $this->assertSame(1, DB::table('activity_logs')->where('action', 'Inscrição pelo link')->count());
         $this->assertSame('campista', $row->profile);
         $this->assertFalse((bool) $row->coordinator);
         $this->assertArrayNotHasKey('tribe', $row->details);

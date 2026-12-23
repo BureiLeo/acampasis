@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Camp;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class FinanceTest extends TestCase
@@ -49,6 +50,8 @@ class FinanceTest extends TestCase
         $this->patch($url)->assertSessionHasErrors('reason');
         $this->patch($url, ['reason' => 'Duplicado'])->assertRedirect();
         $this->patch($url, ['reason' => 'Outro'])->assertRedirect();
+        $this->assertDatabaseHas('activity_logs', ['area' => 'Financeiro', 'action' => 'Entrada registrada', 'actor_id' => auth()->id(), 'record_id' => $entry->id, 'camp_id' => $this->camp->id]);
+        $this->assertSame(1, DB::table('activity_logs')->where('action', 'Lançamento cancelado')->where('record_id', $entry->id)->count());
         $this->assertSame('Duplicado', $entry->refresh()->reason);
         $this->get('/financeiro?edicao='.$this->camp->id.'&tipo=cancelados')->assertSee('Duplicado')->assertSee('R$ 0,00');
         $this->assertSame(0, $this->camp->financialSummary()['balance']);

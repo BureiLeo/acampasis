@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\BillController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CampController;
@@ -40,6 +41,7 @@ if (app()->environment(['local', 'testing', 'production'])) {
         });
         Route::get('/quadrante', [QuadrantController::class, 'index'])->can('manage-counts')->name('quadrant.index');
         Route::put('/edicoes/{camp}/quadrante', [QuadrantController::class, 'update'])->can('manage-counts')->name('quadrant.update');
+        Route::get('/historico', [ActivityController::class, 'index'])->can('manage-users')->name('activity.index');
         Route::get('/tarefas', [TaskController::class, 'index'])->name('tasks.index');
         Route::scopeBindings()->prefix('edicoes/{camp}/quadro')->name('tasks.')->controller(TaskController::class)->group(function () {
             Route::post('/', 'save')->can('manage-tasks')->name('create');

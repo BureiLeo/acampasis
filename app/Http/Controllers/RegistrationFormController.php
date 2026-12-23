@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegistrationRequest;
 use App\Models\Camp;
 use App\Models\Registration;
+use App\Support\ActivityLog;
 use App\Support\TribeRules;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -22,9 +23,12 @@ class RegistrationFormController extends Controller
         DB::transaction(function () use ($request, $camp, $kind, $action): void {
             Camp::lockForUpdate()->findOrFail($camp->id);
             $key = ['camp_id' => $camp->id, 'kind' => $kind];
-            DB::table('team_invites')->where($key)->delete();
+            $deleted = DB::table('team_invites')->where($key)->delete();
             if ($action === 'generate') {
                 DB::table('team_invites')->insert($key + ['token' => bin2hex(random_bytes(24)), 'user_id' => $request->user()->id, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            if ($deleted || $action === 'generate') {
+                ActivityLog::write('Inscrições', $action === 'disable' ? 'Link desativado' : ($deleted ? 'Link renovado' : 'Link gerado'), null, $camp->id, Registration::INVITES[$kind]);
             }
         });
 

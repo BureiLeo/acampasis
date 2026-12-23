@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Camp;
 use App\Models\CampTask;
 use App\Models\User;
+use App\Support\ActivityLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -116,6 +117,7 @@ class TaskController extends Controller
                 throw ValidationException::withMessages(['file' => 'Falha ao salvar o arquivo.']);
             }
             $task->record($request->user(), 'Comentário · '.($data['comment'] ?? '').($file ? ' · '.$file->getClientOriginalName() : ''), $path);
+            ActivityLog::write('Tarefas', $file ? 'Anexo adicionado' : 'Comentário adicionado', $task->id, $camp->id);
         } catch (Throwable $exception) {
             if ($path) {
                 Storage::disk('local')->delete($path);

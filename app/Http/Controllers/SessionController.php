@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\UserRequest;
 use App\Models\User;
+use App\Support\ActivityLog;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,9 +39,13 @@ class SessionController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'string', 'email'], 'password' => ['required', 'string']], ['required' => 'Informe e-mail e senha.', 'email' => 'Confira o e-mail.']);
         if (! Auth::attempt(['email' => strtolower($data['email']), 'password' => $data['password'], 'active' => true])) {
+            ActivityLog::write('Acessos', 'Falha ao entrar');
+
             return back()->withInput($request->only('email'))->withErrors(['email' => 'Não foi possível entrar. Confira seus dados ou procure a administração.']);
         }
         $request->session()->regenerate();
+
+        ActivityLog::write('Acessos', 'Entrou no sistema');
 
         return redirect()->intended(route('dashboard'));
     }
@@ -59,6 +64,7 @@ class SessionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        ActivityLog::write('Acessos', 'Saiu do sistema');
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
