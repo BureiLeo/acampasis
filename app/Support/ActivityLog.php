@@ -75,6 +75,7 @@ class ActivityLog
         if ($model instanceof Registration) {
             $summary[] = $model->coordinator ? 'Coordenador' : ucfirst($model->profile);
             $action = match ($request->route()?->getName()) {
+                'shirts.update' => $model->shirt_delivered_at ? 'Camiseta entregue' : 'Entrega de camiseta desfeita',
                 'quadrant.update' => 'Tribo alterada',
                 'finance.fees.store' => 'Valor da ficha fixado',
                 'invite.submit' => 'Inscrição pelo link',

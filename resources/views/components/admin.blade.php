@@ -1,6 +1,8 @@
 @php($pageTitle = request()->routeIs('finance.*') ? 'Financeiro' : (request()->routeIs('dashboard') ? 'Dashboard' : (request()->routeIs('users.*') ? 'Usuários' : 'Acampamentos')))
 @if(request()->routeIs('activity.index'))
     @php($pageTitle = 'Histórico de atividades')
+@elseif(request()->routeIs('shirts.*'))
+    @php($pageTitle = 'Camisetas')
 @elseif(request()->routeIs('tasks.*'))
     @php($pageTitle = 'Tarefas')
 @elseif(request()->routeIs('quadrant.*'))
@@ -30,6 +32,12 @@
         <a class="nav-item" href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif><x-icon name="dashboard"/> Dashboard</a>
         <a class="nav-item" href="{{ route('camps.index') }}#edicoes" @if(request()->routeIs('camps.*')) aria-current="page" @endif><x-icon name="tent"/> Acampamentos</a>
         <a class="nav-item" href="{{ route('camps.index') }}#calendario"><x-icon name="calendar"/> Calendário</a>
+        @can('manage-shirts')
+            <a class="nav-item" href="{{ route('shirts.index') }}" @if(request()->routeIs('shirts.*')) aria-current="page" @endif>
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 3a4 4 0 0 0 8 0l7 4-3 5-3-2v11H7V10l-3 2-3-5z"/></svg>
+                Camisetas
+            </a>
+        @endcan
         @can('manage-counts')
             <a class="nav-item" href="{{ route('registrations.index') }}" @if(request()->routeIs('registrations.*')) aria-current="page" @endif>
                 <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5v5h5M8 12h8m-8 4h6"/></svg>

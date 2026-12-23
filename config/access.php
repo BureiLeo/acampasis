@@ -3,6 +3,7 @@
 return [
     'roles' => ['admin' => 'Administração', 'coordenacao' => 'Coordenação', 'secretaria' => 'Secretaria', 'tesouraria' => 'Tesouraria', 'equipe' => 'Equipe'],
     'customizable' => [
+        'manage-shirts' => 'Consultar, imprimir e registrar entregas de camisetas',
         'create-camp' => 'Criar, editar, arquivar e restaurar edições',
         'delete-camp' => 'Excluir edições sem registros',
         'manage-tasks' => 'Gerenciar todas as tarefas',
@@ -16,6 +17,7 @@ return [
         'edit-counts' => 'Alterar totais de participantes',
     ],
     'permissions' => [
+        'manage-shirts' => ['admin', 'coordenacao', 'secretaria'],
         'create-camp' => ['admin', 'coordenacao'],
         'delete-camp' => ['admin'],
         'manage-users' => ['admin'],

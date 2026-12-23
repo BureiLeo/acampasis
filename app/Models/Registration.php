@@ -62,6 +62,6 @@ class Registration extends Model
 
     protected function casts(): array
     {
-        return ['details' => 'encrypted:array'];
+        return ['shirt_delivered_at' => 'datetime', 'details' => 'encrypted:array'];
     }
 }
