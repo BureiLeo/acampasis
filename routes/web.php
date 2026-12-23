@@ -14,6 +14,7 @@ use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureActive;
+use App\Models\Registration;
 use Illuminate\Support\Facades\Route;
 
 if (app()->environment(['local', 'testing', 'production'])) {
@@ -30,7 +31,7 @@ if (app()->environment(['local', 'testing', 'production'])) {
         Route::post('/sair', [SessionController::class, 'destroy'])->name('logout');
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
         Route::middleware('can:manage-counts')->name('registrations.')->controller(RegistrationFormController::class)->scopeBindings()->group(function () {
-            Route::post('/edicoes/{camp}/convites/{kind}', 'manageInvite')->whereIn('kind', ['servo', 'coordenador'])->name('invite');
+            Route::post('/edicoes/{camp}/convites/{kind}', 'manageInvite')->whereIn('kind', array_keys(Registration::INVITES))->name('invite');
             Route::get('/inscricoes', 'index')->name('index');
             Route::get('/inscricoes/ficha', 'form')->name('form');
             Route::post('/inscricoes', 'save')->name('store');

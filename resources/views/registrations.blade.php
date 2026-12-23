@@ -23,9 +23,9 @@
             <noscript><button>Selecionar edição</button></noscript>
         </form>
         <details class="dash-panel mb-5" @if(session('status') && str_starts_with(session('status'),'Link ')) open @endif>
-            <summary class="cursor-pointer font-semibold">Links de inscrição por equipe</summary>
+            <summary class="cursor-pointer font-semibold">Links de inscrição</summary>
             <p class="mt-1 text-sm text-muted">Compartilhe o link de coordenadores apenas com quem vai coordenar. Nenhum link dá acesso ao painel.</p>
-            <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <div class="mt-4 grid gap-4 lg:grid-cols-3">
                 @foreach(\App\Models\Registration::INVITES as $kind=>$label)
                     <form class="min-w-0 rounded-xl border border-black/10 p-4" method="post" action="{{ route('registrations.invite',[$camp,$kind]) }}">
                         @csrf
@@ -83,6 +83,7 @@
                         <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $entry->profile==='servo'?'bg-orange-100 text-orange-900':'bg-emerald-100 text-emerald-900' }}">{{ ucfirst($entry->profile) }}</span>
                         <div class="min-w-0 flex-1 basis-40 wrap-anywhere">
                             <strong class="text-base">{{ $entry->name }}</strong>
+                            @if($entry->profile==='campista' && $entry->self_registered)<span class="text-sm text-muted"> · Via link</span>@endif
                             @if($entry->tribeColor())
                                 <x-tribe-badge :color="$entry->tribeColor()" />
                             @endif

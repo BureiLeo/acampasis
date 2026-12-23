@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Camp;
 use App\Models\Registration;
 use App\Models\User;
+use App\Support\TribeRules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -13,6 +14,40 @@ use Tests\TestCase;
 class TeamInviteTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_camper_link_records_contacts_for_quadrant_without_exposing_assignments(): void
+    {
+        $this->withoutVite();
+        $camp = Camp::create(['name' => 'Serra', 'location' => 'Sítio', 'starts_on' => '2027-01-20', 'ends_on' => '2027-01-24']);
+        $manager = User::factory()->create(['role' => 'secretaria', 'active' => true]);
+        $invite = route('registrations.invite', [$camp, 'campista']);
+        $this->actingAs($manager)->post($invite, ['action' => 'generate'])->assertRedirect();
+        $url = route('invite.show', [$camp, DB::table('team_invites')->where('kind', 'campista')->value('token')]);
+        auth()->logout();
+        $this->get($url)->assertOk()->assertSee('Inscrição de campista')->assertSee('Comida favorita')->assertSee('Paróquia')->assertSee('has_contacts')->assertDontSee('Tribo')->assertDontSee('name="team"', false);
+        $this->post($url, [])->assertSessionHasErrors(['name', 'birth_date', 'cpf', 'address', 'community', 'favorite_food', 'emergency_name', 'emergency_phone', 'shirt', 'has_contacts']);
+        $data = ['submission' => (string) Str::uuid(), 'name' => 'Ana Dias', 'birth_date' => '2000-01-01', 'cpf' => '52998224725', 'address' => 'Rua das Flores, 8', 'community' => 'Santa Clara', 'favorite_food' => 'Lasanha', 'emergency_name' => 'Maria Dias', 'emergency_phone' => '42999991234', 'shirt' => 'M', 'has_contacts' => 'sim', 'profile' => 'servo', 'team' => 'Cozinha', 'coordinator' => 1, 'tribe' => 'Verde'];
+        $this->post($url, $data)->assertSessionHasErrors('separate_from');
+        $data['separate_from'] = 'Joao Costa, Bela Alves';
+        $this->post($url, $data)->assertSessionHasNoErrors();
+        $this->post($url, ['submission' => (string) Str::uuid()] + $data)->assertRedirect();
+        $row = $camp->registrations()->sole();
+        $this->assertSame('campista', $row->profile);
+        $this->assertFalse((bool) $row->coordinator);
+        $this->assertArrayNotHasKey('tribe', $row->details);
+        $this->assertArrayNotHasKey('team', $row->details);
+        $this->assertSame('Lasanha', $row->details['favorite_food']);
+        $this->assertStringNotContainsString('Rua das Flores', $row->getRawOriginal('details'));
+        $this->post($url, ['submission' => (string) Str::uuid(), 'has_contacts' => 'nao', 'cpf' => '12345678909', 'name' => 'João Costa'] + $data)->assertSessionHasNoErrors();
+        $peer = $camp->registrations()->latest('id')->first();
+        $this->assertArrayNotHasKey('separate_from', $peer->details);
+        $graph = (new TribeRules)->graph($camp->registrations()->get());
+        $this->assertContains($row->id, $graph['edges'][$peer->id]);
+        $this->assertStringContainsString('Bela Alves', $graph['errors'][$row->id]);
+        $this->actingAs($manager)->get(route('registrations.edit', [$camp, $row]))->assertOk()->assertSee('Lasanha')->assertSee('Rua das Flores');
+        $this->post($invite, ['action' => 'disable'])->assertRedirect();
+        $this->get($url)->assertNotFound();
+    }
 
     public function test_public_form_is_scoped_revocable_and_does_not_grant_access(): void
     {

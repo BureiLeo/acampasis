@@ -42,7 +42,7 @@ class TribeRules
                 }
                 $matches = preg_match('/^#(\d+)$/D', $value, $match) ? [(int) $match[1]] : ($names[$this->normalize($value)] ?? []);
                 if (count($matches) !== 1 || ! isset($edges[$matches[0]]) || $matches[0] === $id || ($matches[0] === 0 && isset($match[1]))) {
-                    $errors[$id] = "Ficha #$id: confira o vínculo com “$value”. Use o nome completo ou # seguido do número da ficha de outro campista desta edição.";
+                    $errors[$id] = "Ficha #$id: confira o vínculo com “{$value}”. Use o nome completo ou # seguido do número da ficha de outro campista desta edição.";
 
                     continue;
                 }

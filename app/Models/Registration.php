@@ -21,7 +21,7 @@ class Registration extends Model
 
     public const TEAMS = ['Volante', 'Bem-estar', 'Secretaria', 'Líderes', 'Capela Externa', 'Casa do Pai', 'Casa da Mãe', 'Sentinela', 'Cozinha', 'Coordenação Geral', 'Externa', 'Capela', 'Música', 'Animação', 'Manutenção'];
 
-    public const INVITES = ['servo' => 'Servos', 'coordenador' => 'Coordenadores'];
+    public const INVITES = ['campista' => 'Campistas', 'servo' => 'Servos', 'coordenador' => 'Coordenadores'];
 
     protected $hidden = ['details', 'cpf_hash', 'submission'];
 

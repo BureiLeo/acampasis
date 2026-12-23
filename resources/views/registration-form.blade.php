@@ -68,6 +68,10 @@
                             @foreach($fields as $key=>[$label,$width])
                                 <label class="{{ [1=>'sm:col-span-1',2=>'sm:col-span-2',3=>'sm:col-span-3',4=>'sm:col-span-4',6=>'sm:col-span-6'][$width] }}" style="--span:{{ $width }}">
                                     @php($common = in_array($key,\App\Http\Requests\RegistrationRequest::COMMON,true))
+                                    @php($onlineCamper = $registration?->profile==='campista' && $registration->self_registered)
+                                    @if($onlineCamper)
+                                        @php($common = in_array($key,['name','birth_date','cpf','address','community','favorite_food','emergency_name','emergency_phone','shirt'],true))
+                                    @endif
                                     @php($mandatory = $common || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
                                     {{ $label }} @if($mandatory)<span data-profile="servo" class="text-red-700" aria-hidden="true">*</span>@endif
                                     @if($common)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif
@@ -89,7 +93,7 @@
                                             @endforeach
                                         </select>
                                     @elseif($label==='Tamanho da camiseta')
-                                        <select name="shirt" class="finance-select" data-servo-required @required($role==='servo')>
+                                        <select name="shirt" class="finance-select" @if($onlineCamper) data-common-required required @else data-servo-required @required($role==='servo') @endif>
                                             <option value="">Selecione</option>
                                             @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values[$key]??null)===$size)>{{ $size }}</option>@endforeach
                                         </select>

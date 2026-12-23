@@ -142,16 +142,17 @@ class RegistrationFormController extends Controller
             'Dados pessoais' => [
                 'name' => ['Nome completo', 4], 'badge' => ['Nome para o crachá', 2],
                 'birth_date' => ['Data de nascimento', 2], 'phone' => ['Telefone de contato', 2], 'email' => ['E-mail', 2],
-                'city' => ['Cidade e estado', 3], 'community' => ['Paróquia ou comunidade', 3],
+                'cpf' => ['CPF', 2], 'city' => ['Cidade e estado', 2], 'community' => ['Paróquia ou comunidade', 2],
                 'shirt' => ['Tamanho da camiseta', 2], 'shirt_notes' => ['Outro tamanho ou observações sobre a camiseta', 4],
             ],
             'Participação como campista' => [
+                'address' => ['Endereço', 4], 'favorite_food' => ['Comida favorita', 2],
                 'experience' => ['Já participou de um acampamento? Qual?', 3], 'invited_by' => ['Quem convidou você?', 3],
                 'separate_from' => ['Tem algum parente ou amigo próximo que vai fazer o acampamento?', 6],
                 'expectations' => ['O que espera desta experiência?', 6],
             ],
             'Participação como servo' => [
-                'cpf' => ['CPF', 2], 'sex' => ['Sexo', 1], 'external_phone' => ['Telefone para contato externo', 3],
+                'sex' => ['Sexo', 3], 'external_phone' => ['Telefone para contato externo', 3],
                 'team' => ['Equipe em que vai servir', 3], 'preferred_team' => ['Preferência de equipe', 3],
                 'previous_camp' => ['Acampamento que fez e ano', 3], 'previous_teams' => ['Equipes em que já serviu', 3],
                 'availability' => ['Disponibilidade para montagem e desmontagem', 6],
@@ -201,7 +202,7 @@ class RegistrationFormController extends Controller
                 }
                 $record->name = $data['name'];
                 $record->coordinator = $invite ? $invite->kind === 'coordenador' : ($data['coordinator'] ?? $record->coordinator ?? false);
-                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision', 'coordinator'])->all();
+                $details = collect($data)->except(['name', 'profile', 'camp_id', 'submission', 'revision', 'coordinator', 'has_contacts'])->all();
                 if (isset($details['cpf'])) {
                     $cpf = preg_replace('/\D/', '', $details['cpf']);
                     $record->cpf_hash = hash_hmac('sha256', $edition->id.':'.$cpf, config('app.key'));
@@ -210,7 +211,7 @@ class RegistrationFormController extends Controller
                             return $this->received($request);
                         }
 
-                        return $request->retryWithErrors(['cpf' => 'Já existe um servo com este CPF nesta edição.']);
+                        return $request->retryWithErrors(['cpf' => 'Já existe uma inscrição com este CPF nesta edição.']);
                     }
                 }
                 if ($record->profile === 'campista' && isset($record->details['tribe'])) {
