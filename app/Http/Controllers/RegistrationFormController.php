@@ -161,8 +161,8 @@ class RegistrationFormController extends Controller
             'Dados pessoais' => [
                 'name' => ['Nome completo', 4], 'badge' => ['Nome para o crachá', 2],
                 'birth_date' => ['Data de nascimento', 2], 'phone' => ['Telefone de contato', 2], 'email' => ['E-mail', 2],
-                'cpf' => ['CPF', 2], 'city' => ['Cidade e estado', 2], 'community' => ['Paróquia ou comunidade', 2],
-                'address' => ['Endereço (rua, número e bairro)', 6],
+                'cpf' => ['CPF', 2], 'community' => ['Paróquia ou comunidade', 2],
+                'address' => ['Endereço', 6],
                 'shirt' => ['Tamanho da camiseta', 2], 'shirt_notes' => ['Outro tamanho ou observações sobre a camiseta', 4],
             ],
             'Participação como campista' => [
@@ -174,7 +174,7 @@ class RegistrationFormController extends Controller
             'Participação como servo' => [
                 'sex' => ['Sexo', 3], 'external_phone' => ['Telefone para contato externo', 3],
                 'team' => ['Equipe em que vai servir', 3], 'preferred_team' => ['Preferência de equipe', 3],
-                'previous_camp' => ['Acampamento que fez e ano', 3], 'previous_teams' => ['Equipes em que já serviu', 3],
+                'previous_camp' => ['Qual foi seu acampamento?', 6], 'previous_teams' => ['Equipes em que já serviu', 3],
                 'availability' => ['Disponibilidade para montagem e desmontagem', 6],
             ],
             'Contato de emergência' => [

@@ -50,7 +50,7 @@
             </section>
             <section class="dash-panel grid gap-4 sm:grid-cols-2">
                 <h2 class="sm:col-span-2">Seus dados</h2>
-                @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento (DD/MM/AAAA)','text'],'cpf'=>['CPF','text'],'city'=>['Cidade e estado','text'],'address'=>['Endereço (rua, número e bairro)','text']]+($camper?[
+                @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento (DD/MM/AAAA)','text'],'cpf'=>['CPF','text']]+($camper?[
                     'phone'=>['Telefone pessoal','tel'],
                     'community'=>['Paróquia','text'],
                     'favorite_food'=>['Comida favorita','text'],
@@ -58,7 +58,7 @@
                     'emergency_phone'=>['Telefone de emergência','tel'],
                 ]:['sex'=>['Sexo','text'],'phone'=>['Telefone de contato','tel'],'external_phone'=>['Telefone para contato externo','tel']]))
                 @foreach($fields as $key=>[$label,$type])
-                    <label class="{{ in_array($key,['name','sex','address'])?'sm:col-span-2':'' }}">{{ $label }}
+                    <label class="{{ in_array($key,['name','sex'])?'sm:col-span-2':'' }}">{{ $label }}
                         @if($key==='sex')
                             <select name="sex" class="finance-select" required>
                                 <option value="">Selecione</option>
@@ -75,9 +75,16 @@
                     </label>
                 @endforeach
             </section>
+            <section class="dash-panel grid gap-4 sm:grid-cols-2">
+                <h2 class="sm:col-span-2">Endereço</h2>
+                <x-registration-address :values="$values" external />
+            </section>
             <section class="dash-panel grid gap-4">
                 @unless($camper)
-                    <h2>Experiência como servo</h2>
+                    <h2>Campista</h2>
+                    <label>Qual foi seu acampamento?
+                        <input name="previous_camp" value="{{ $values['previous_camp']??'' }}" maxlength="180" required>
+                    </label>
                     <x-service-history :values="$values" />
                 @endunless
                 <h2>Saúde e alimentação</h2>

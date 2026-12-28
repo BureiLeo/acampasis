@@ -66,6 +66,10 @@
                         </h3>
                         <div class="sheet-grid grid gap-4 sm:grid-cols-6">
                             @foreach($fields as $key=>[$label,$width])
+                                @if($key==='address')
+                                    <x-registration-address :values="$values" />
+                                    @continue
+                                @endif
                                 @if($key==='previous_teams')
                                     <div class="sm:col-span-6" style="--span:6">
                                         <x-service-history :values="$values" />

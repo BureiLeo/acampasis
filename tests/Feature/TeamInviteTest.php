@@ -24,9 +24,9 @@ class TeamInviteTest extends TestCase
         $this->actingAs($manager)->post($invite, ['action' => 'generate'])->assertRedirect();
         $url = route('invite.show', [$camp, DB::table('team_invites')->where('kind', 'campista')->value('token')]);
         auth()->logout();
-        $this->get($url)->assertOk()->assertSee('Inscrição de campista')->assertSee('Comida favorita')->assertSee('Paróquia')->assertSee('has_contacts')->assertDontSee('has_returned')->assertDontSee('has_previous_teams')->assertDontSee('Tribo')->assertDontSee('name="team"', false);
+        $this->get($url)->assertOk()->assertSee('Inscrição de campista')->assertDontSee('Qual foi seu acampamento?')->assertSee('Número da casa')->assertSee('Comida favorita')->assertSee('Paróquia')->assertSee('has_contacts')->assertDontSee('has_returned')->assertDontSee('has_previous_teams')->assertDontSee('Tribo')->assertDontSee('name="team"', false);
         $this->post($url, [])->assertSessionHasErrors(['name', 'birth_date', 'cpf', 'address', 'community', 'favorite_food', 'emergency_name', 'emergency_phone', 'shirt', 'has_contacts', 'city', 'phone', 'has_allergies', 'has_dietary_restrictions', 'has_medication']);
-        $data = ['submission' => (string) Str::uuid(), 'name' => 'Ana Dias', 'birth_date' => '29/02/2000', 'phone' => '42911223344', 'city' => 'Candói', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'sim', 'has_medication' => 'sim', 'cpf' => '52998224725', 'address' => 'Rua das Flores, 8', 'community' => 'Santa Clara', 'favorite_food' => 'Lasanha', 'emergency_name' => 'Maria Dias', 'emergency_phone' => '42999991234', 'shirt' => 'M', 'has_contacts' => 'sim', 'profile' => 'servo', 'team' => 'Cozinha', 'coordinator' => 1, 'tribe' => 'Verde'];
+        $data = ['submission' => (string) Str::uuid(), 'name' => 'Ana Dias', 'birth_date' => '29/02/2000', 'phone' => '42911223344', 'city' => 'Candói', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'sim', 'has_medication' => 'sim', 'cpf' => '52998224725', 'address' => 'Rua das Flores', 'house_number' => '8', 'neighborhood' => 'Centro', 'community' => 'Santa Clara', 'favorite_food' => 'Lasanha', 'emergency_name' => 'Maria Dias', 'emergency_phone' => '42999991234', 'shirt' => 'M', 'has_contacts' => 'sim', 'profile' => 'servo', 'team' => 'Cozinha', 'coordinator' => 1, 'tribe' => 'Verde'];
         $this->post($url, $data)->assertSessionHasErrors(['separate_from', 'allergies', 'dietary_restrictions', 'medication']);
         $data += ['allergies' => 'Amendoim', 'dietary_restrictions' => 'Sem lactose', 'medication' => 'Medicamento de teste'];
         $data['separate_from'] = 'Joao Costa, Bela Alves';
@@ -76,8 +76,9 @@ class TeamInviteTest extends TestCase
         $this->get($url)->assertOk()->assertSee('Casa da Mãe')->assertSee('Coordenação Geral')->assertDontSee('Uso da Secretaria');
         $this->get(route('invite.show', [$other, $links['servo']]))->assertNotFound();
         $this->post($url, [])->assertSessionHasErrors(['name', 'phone', 'birth_date', 'cpf', 'sex', 'team', 'shirt', 'external_phone', 'has_previous_teams', 'has_returned', 'has_allergies', 'has_dietary_restrictions', 'has_medication']);
-        $data = ['submission' => (string) Str::uuid(), 'name' => 'Teste', 'has_previous_teams' => 'sim', 'previous_teams' => 'Cozinha, Capela', 'has_returned' => 'nao', 'address' => 'Rua A', 'city' => 'Curitiba', 'has_allergies' => 'nao', 'has_medication' => 'nao', 'has_dietary_restrictions' => 'nao', 'phone' => '11999999999', 'external_phone' => '11999999998', 'birth_date' => '2000-01-01', 'cpf' => '12345678909', 'shirt' => 'M', 'team' => 'Cozinha', 'sex' => 'Feminino', 'coordinator' => 1, 'camp_id' => $other->id, 'profile' => 'campista', 'checked_by' => 'Não aceitar'];
-        $this->get($coord)->assertOk()->assertSee('Você já fez o Retorno?')->assertSee('Você já serviu')->assertSee('has_medication');
+        $data = ['submission' => (string) Str::uuid(), 'name' => 'Teste', 'has_previous_teams' => 'sim', 'previous_teams' => 'Cozinha, Capela', 'has_returned' => 'nao', 'address' => 'Rua A', 'house_number' => '32', 'neighborhood' => 'Centro', 'cep' => '80000-000', 'previous_camp' => '25º Acampamento', 'city' => 'Curitiba', 'has_allergies' => 'nao', 'has_medication' => 'nao', 'has_dietary_restrictions' => 'nao', 'phone' => '11999999999', 'external_phone' => '11999999998', 'birth_date' => '2000-01-01', 'cpf' => '12345678909', 'shirt' => 'M', 'team' => 'Cozinha', 'sex' => 'Feminino', 'coordinator' => 1, 'camp_id' => $other->id, 'profile' => 'campista', 'checked_by' => 'Não aceitar'];
+        $this->post($coord, ['previous_camp' => '', 'cep' => '123', 'house_number' => ''] + $data)->assertSessionHasErrors(['previous_camp', 'cep', 'house_number']);
+        $this->get($coord)->assertOk()->assertSee('<h2>Campista</h2>', false)->assertSee('Qual foi seu acampamento?')->assertSee('Você já fez o Retorno?')->assertSee('Você já serviu')->assertSee('has_medication');
         $this->post($url, ['previous_teams' => '', 'has_returned' => 'talvez', 'has_medication' => 'sim', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'sim'] + $data)->assertSessionHasErrors(['previous_teams', 'has_returned', 'medication', 'allergies', 'dietary_restrictions']);
         $this->get($url)->assertSee('<select name="sex"', false)->assertSee('Masculino')->assertSee('Feminino')->assertSee('data-mask="phone"', false);
         $this->post($url, ['cpf' => '12345678900', 'phone' => '999999999', 'sex' => 'outro'] + $data)->assertSessionHasErrors(['cpf', 'phone', 'sex']);
@@ -88,6 +89,9 @@ class TeamInviteTest extends TestCase
         $entry = $camp->registrations()->sole();
         $this->assertFalse((bool) $entry->coordinator);
         $this->assertNull($entry->details['checked_by']);
+        $this->assertSame('25º Acampamento', $entry->details['previous_camp']);
+        $this->assertSame('80000-000', $entry->details['cep']);
+        $this->assertSame('32', $entry->details['house_number']);
         $this->assertSame('Cozinha, Capela', $entry->details['previous_teams']);
         $this->assertSame('nao', $entry->details['has_returned']);
         $this->post($coord, ['submission' => (string) Str::uuid()] + $data)->assertRedirect($coord);

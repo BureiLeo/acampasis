@@ -19,9 +19,9 @@ class RegistrationRequest extends FormRequest
         'medication' => ['Você toma algum medicamento de uso contínuo?', 'Quais medicamentos?'],
     ];
 
-    public const COMMON = ['name', 'birth_date', 'phone', 'city', 'address', 'cpf', 'shirt'];
+    public const COMMON = ['name', 'birth_date', 'phone', 'city', 'address', 'house_number', 'neighborhood', 'cpf', 'shirt'];
 
-    public const WORKERS = ['sex', 'external_phone', 'team', 'has_previous_teams', 'previous_teams', 'has_returned'];
+    public const WORKERS = ['previous_camp', 'sex', 'external_phone', 'team', 'has_previous_teams', 'previous_teams', 'has_returned'];
 
     public const CAMPERS = ['community', 'favorite_food', 'emergency_name', 'emergency_phone'];
 
@@ -48,7 +48,7 @@ class RegistrationRequest extends FormRequest
             foreach (array_keys(self::HEALTH) as $field) {
                 array_push($health, $field, 'has_'.$field);
             }
-            $this->replace($this->only([...$health, ...self::COMMON, 'shirt_notes', 'submission', ...($camper ? [...self::CAMPERS, 'has_contacts', 'separate_from'] : self::WORKERS)]));
+            $this->replace($this->only([...$health, ...self::COMMON, 'cep', 'complement', 'shirt_notes', 'submission', ...($camper ? [...self::CAMPERS, 'has_contacts', 'separate_from'] : self::WORKERS)]));
             $this->merge(['camp_id' => $this->route('camp')->id, 'profile' => $camper ? 'campista' : 'servo', 'registered_on' => today()->toDateString(), 'number' => null, 'checked_by' => null]);
         }
     }
@@ -69,6 +69,10 @@ class RegistrationRequest extends FormRequest
             'shirt' => ['required', Rule::in(Registration::SIZES)],
             'shirt_notes' => ['required_if:shirt,Outro', 'nullable', 'string', 'max:180'],
             'cpf' => ['bail', 'required', 'string', $this->validateCpf(...)],
+            'cep' => ['nullable', 'string', 'regex:/^[0-9]{5}-?[0-9]{3}$/D'],
+            'house_number' => 'required|string|max:30',
+            'neighborhood' => 'required|string|max:180',
+            'complement' => 'nullable|string|max:180',
             'city' => 'required|string|max:180',
             'address' => 'required|string|max:180',
         ];
@@ -94,7 +98,8 @@ class RegistrationRequest extends FormRequest
             $rules['has_previous_teams'] = ['required', Rule::in(['sim', 'nao'])];
             $rules['previous_teams'] = ['exclude_unless:has_previous_teams,sim', 'required', 'string', 'max:180', 'regex:/\p{L}/u'];
             $rules['has_returned'] = ['required', Rule::in(['sim', 'nao'])];
-            array_push($optional, 'preferred_team', 'previous_camp', 'availability', 'checked_by');
+            $rules['previous_camp'] = 'required|string|max:180';
+            array_push($optional, 'preferred_team', 'availability', 'checked_by');
         } else {
             array_push($optional, 'experience', 'invited_by', 'expectations');
             $rules['separate_from'] = ['nullable', 'string', 'max:2000'];
@@ -151,12 +156,12 @@ class RegistrationRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
+        return ['cep.regex' => 'Digite um CEP de oito números ou deixe o CEP em branco para preencher manualmente.', 'previous_camp.required' => 'Informe qual foi seu acampamento.', 'previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
     }
 
     public function attributes(): array
     {
-        return ['previous_teams' => 'equipes anteriores', 'has_allergies' => 'presença de alergias', 'allergies' => 'descrição das alergias', 'has_dietary_restrictions' => 'presença de restrições alimentares', 'dietary_restrictions' => 'descrição das restrições alimentares', 'has_medication' => 'uso contínuo de medicamentos', 'medication' => 'nome dos medicamentos', 'name' => 'nome completo', 'birth_date' => 'data de nascimento', 'phone' => 'telefone de contato', 'external_phone' => 'telefone para contato externo', 'team' => 'equipe', 'shirt' => 'tamanho da camiseta', 'sex' => 'sexo', 'cpf' => 'CPF', 'has_contacts' => 'parentes ou amigos', 'separate_from' => 'nome dos parentes ou amigos', 'city' => 'cidade e estado', 'shirt_notes' => 'outro tamanho de camiseta', 'address' => 'endereço', 'community' => 'paróquia', 'favorite_food' => 'comida favorita', 'emergency_name' => 'nome do contato de emergência', 'emergency_phone' => 'telefone de emergência'];
+        return ['previous_camp' => 'acampamento anterior', 'cep' => 'CEP', 'house_number' => 'número da casa', 'neighborhood' => 'bairro', 'complement' => 'complemento', 'previous_teams' => 'equipes anteriores', 'has_allergies' => 'presença de alergias', 'allergies' => 'descrição das alergias', 'has_dietary_restrictions' => 'presença de restrições alimentares', 'dietary_restrictions' => 'descrição das restrições alimentares', 'has_medication' => 'uso contínuo de medicamentos', 'medication' => 'nome dos medicamentos', 'name' => 'nome completo', 'birth_date' => 'data de nascimento', 'phone' => 'telefone de contato', 'external_phone' => 'telefone para contato externo', 'team' => 'equipe', 'shirt' => 'tamanho da camiseta', 'sex' => 'sexo', 'cpf' => 'CPF', 'has_contacts' => 'parentes ou amigos', 'separate_from' => 'nome dos parentes ou amigos', 'city' => 'cidade e estado', 'shirt_notes' => 'outro tamanho de camiseta', 'address' => 'endereço', 'community' => 'paróquia', 'favorite_food' => 'comida favorita', 'emergency_name' => 'nome do contato de emergência', 'emergency_phone' => 'telefone de emergência'];
     }
 
     protected function failedValidation(Validator $validator): void

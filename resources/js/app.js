@@ -52,6 +52,75 @@ function syncQuestions() {
 document.querySelectorAll('[data-followup]').forEach(choice => choice.addEventListener('change',syncQuestions));
 syncQuestions();
 
+document.querySelectorAll('input[name="cep"]').forEach(cep => {
+    const status = document.getElementById('cep-status');
+    const hint = status.textContent;
+    const fields = cep.form.elements;
+    const generated = new Map();
+    let pending;
+
+    function resetLookup() {
+        pending?.abort();
+        for (const [field, value] of generated) {
+            if (field.value === value) field.value = '';
+        }
+        generated.clear();
+        status.textContent = hint;
+    }
+
+    document.getElementById('clear-registration')?.addEventListener('click', () => {
+        if (!cep.value) resetLookup();
+    });
+    cep.addEventListener('input', async () => {
+        resetLookup();
+        const digits = cep.value.replace(/\D/g, '');
+        const cursor = cep.value.slice(0, cep.selectionStart).replace(/\D/g, '').length;
+        cep.value = digits.replace(/^(\d{5})(\d)/, '$1-$2');
+        const offset = cursor + Number(cursor > 5);
+        cep.setSelectionRange(offset, offset);
+        if (digits.length !== 8) return;
+
+        pending = new AbortController();
+        const controller = pending;
+        const timeout = setTimeout(() => controller.abort(), 6500);
+        status.textContent = 'Buscando endereço…';
+        try {
+            const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/', {
+                signal: controller.signal, referrerPolicy: 'no-referrer', credentials: 'omit'
+            });
+            if (!response.ok) throw new Error();
+            const data = await response.json();
+            if (controller.signal.aborted || cep.value.replace(/\D/g, '') !== digits) return;
+            if (data.erro) {
+                status.textContent = 'CEP não encontrado. Confira os números ou preencha manualmente.';
+                return;
+            }
+            const values = {
+                address: data.logradouro,
+                neighborhood: data.bairro,
+                city: [data.localidade, data.uf].filter(Boolean).join(' - ')
+            };
+            let partial = false;
+            for (const [name, value] of Object.entries(values)) {
+                const field = fields.namedItem(name);
+                if (!value || field.value.trim()) {
+                    partial = true;
+                    continue;
+                }
+                field.value = value;
+                generated.set(field, value);
+            }
+            status.textContent = partial
+                ? 'Confira o endereço e complete os campos em branco.'
+                : 'Confira o endereço e informe o número da casa.';
+        } catch {
+            if (pending === controller && cep.value) status.textContent = 'Busca indisponível. Preencha o endereço manualmente.';
+        } finally {
+            clearTimeout(timeout);
+        }
+    });
+});
+
 const get = id => document.getElementById(id);
 if (get('registration-sheet')) {
     const edition = get('sheet-edition');

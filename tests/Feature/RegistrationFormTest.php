@@ -20,7 +20,7 @@ class RegistrationFormTest extends TestCase
 
     private function participant(Camp $camp): array
     {
-        return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '01012002', 'city' => 'Candói', 'address' => 'Rua B', 'cpf' => '52998224725', 'shirt' => 'G', 'community' => 'Santa Clara', 'favorite_food' => 'Arroz', 'emergency_name' => 'João', 'emergency_phone' => '42999887766', 'has_contacts' => 'nao', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'nao', 'has_medication' => 'nao', 'allergies' => 'Restrição privada'];
+        return ['submission' => (string) Str::uuid(), 'camp_id' => $camp->id, 'profile' => 'campista', 'name' => 'Teste Campista', 'phone' => '(11) 99999-0000', 'birth_date' => '01012002', 'house_number' => 'S/N', 'neighborhood' => 'Centro', 'city' => 'Candói', 'address' => 'Rua B', 'cpf' => '52998224725', 'shirt' => 'G', 'community' => 'Santa Clara', 'favorite_food' => 'Arroz', 'emergency_name' => 'João', 'emergency_phone' => '42999887766', 'has_contacts' => 'nao', 'has_allergies' => 'sim', 'has_dietary_restrictions' => 'nao', 'has_medication' => 'nao', 'allergies' => 'Restrição privada'];
     }
 
     public function test_print_uses_all_filtered_rows_without_exposing_private_fields(): void
@@ -99,13 +99,13 @@ class RegistrationFormTest extends TestCase
         $other = $this->edition('Norte');
         $url = route('registrations.store');
         $this->post($url, ['profile' => 'servo'])->assertSessionHasErrors(['name', 'birth_date', 'phone', 'cpf', 'sex', 'external_phone', 'team', 'shirt', 'has_previous_teams', 'has_returned']);
-        $worker = ['profile' => 'servo', 'has_previous_teams' => 'sim', 'previous_teams' => 'Música, Cozinha', 'has_returned' => 'sim', 'cpf' => '123.456.789-09', 'sex' => 'Masculino', 'external_phone' => '(42) 3333-4567', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
+        $worker = ['profile' => 'servo', 'previous_camp' => '26º Acampamento', 'has_previous_teams' => 'sim', 'previous_teams' => 'Música, Cozinha', 'has_returned' => 'sim', 'cpf' => '123.456.789-09', 'sex' => 'Masculino', 'external_phone' => '(42) 3333-4567', 'team' => 'Cozinha', 'shirt' => 'G'] + $this->participant($camp);
         $this->post($url, ['cpf' => '111.111.111-11', 'phone' => '(20) 99999-1234', 'external_phone' => '1191234567', 'sex' => 'texto', 'guardian_phone' => '123', 'emergency_phone' => '(42) 81234-5678'] + $worker)
             ->assertSessionHasErrors(['cpf', 'phone', 'external_phone', 'sex', 'guardian_phone', 'emergency_phone']);
         $this->post($url, $worker)->assertSessionHasNoErrors();
         $entry = $camp->registrations()->sole();
         $this->assertSame('Cozinha', $entry->details['team']);
-        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertSee('Música, Cozinha')->assertSee('Você já fez o Retorno?');
+        $this->get(route('registrations.edit', [$camp, $entry]))->assertOk()->assertSee('26º Acampamento')->assertSee('Música, Cozinha')->assertSee('Você já fez o Retorno?');
         $this->put(route('registrations.update', [$camp, $entry]), ['revision' => 1, 'previous_teams' => '', 'has_returned' => ''] + $worker)->assertSessionHasErrors(['previous_teams', 'has_returned']);
         $this->assertStringNotContainsString($worker['cpf'], $entry->getRawOriginal('details'));
         $this->put(route('registrations.update', [$camp, $entry]), ['revision' => 1] + $worker)->assertSessionHasNoErrors();
@@ -156,7 +156,7 @@ class RegistrationFormTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'secretaria', 'active' => true]));
         $url = route('registrations.form');
         $worker = $this->get($url.'?tipo=servo')->assertOk();
-        $worker->assertSee('DD/MM/AAAA')->assertSee('Cidade e estado')->assertSee('Endereço (rua, número e bairro)')->assertSee('has_medication');
+        $worker->assertSee('DD/MM/AAAA')->assertSee('Cidade e estado')->assertSee('Número da casa')->assertSee('CEP (opcional)')->assertSee('Qual foi seu acampamento?')->assertSee('has_medication');
         foreach (['Nome completo', 'Data de nascimento', 'CPF', 'Sexo', 'Equipe em que vai servir', 'Telefone de contato', 'Telefone para contato externo', 'Tamanho da camiseta'] as $label) {
             $worker->assertSee($label.' <span data-profile="servo"', false);
         }
