@@ -1,3 +1,4 @@
+import { initCep } from './cep.js';
 import { distribute } from './quadrant.js';
 import { initSimulator } from './simulator.js';
 
@@ -52,91 +53,7 @@ function syncQuestions() {
 document.querySelectorAll('[data-followup]').forEach(choice => choice.addEventListener('change',syncQuestions));
 syncQuestions();
 
-document.querySelectorAll('input[name="cep"]').forEach(cep => {
-    const status = document.getElementById('cep-status');
-    const hint = status.textContent;
-    const fields = cep.form.elements;
-    const city = fields.namedItem('city');
-    let lastCep = cep.value.replace(/\D/g, '');
-    const generated = new Map();
-    let pending;
-
-    function resetLookup() {
-        pending?.abort();
-        pending = null;
-        for (const [field, value] of generated) {
-            if (field.value === value) field.value = '';
-        }
-        generated.clear();
-        status.textContent = hint;
-    }
-
-    document.getElementById('clear-registration')?.addEventListener('click', () => {
-        queueMicrotask(() => {
-            if (!cep.value) {
-                resetLookup();
-                lastCep = '';
-            }
-        });
-    });
-    async function lookup() {
-        const digits = cep.value.replace(/\D/g, '');
-        const cursor = cep.value.slice(0, cep.selectionStart).replace(/\D/g, '').length;
-        cep.value = digits.replace(/^(\d{5})(\d)/, '$1-$2');
-        const offset = cursor + Number(cursor > 5);
-        cep.setSelectionRange(offset, offset);
-        if (digits === lastCep && (pending || city.value.trim())) return;
-        resetLookup();
-        const changed = digits !== lastCep;
-        lastCep = digits;
-        if (digits.length !== 8) return;
-        const initialCity = city.value;
-
-        pending = new AbortController();
-        const controller = pending;
-        const timeout = setTimeout(() => controller.abort(), 6500);
-        status.textContent = 'Buscando endereço…';
-        try {
-            const response = await fetch('https://viacep.com.br/ws/' + digits + '/json/', {
-                signal: controller.signal, referrerPolicy: 'no-referrer', credentials: 'omit'
-            });
-            if (!response.ok) throw new Error();
-            const data = await response.json();
-            if (controller.signal.aborted || cep.value.replace(/\D/g, '') !== digits) return;
-            if (data.erro) {
-                status.textContent = 'CEP não encontrado. Confira os números ou preencha manualmente.';
-                return;
-            }
-            const values = {
-                address: data.logradouro,
-                neighborhood: data.bairro,
-                city: [data.localidade, data.uf].filter(Boolean).join(' - ')
-            };
-            let partial = false;
-            for (const [name, value] of Object.entries(values)) {
-                const field = fields.namedItem(name);
-                const updateCity = name === 'city' && changed && city.value === initialCity;
-                if (!value || (field.value.trim() && !updateCity)) {
-                    partial = true;
-                    continue;
-                }
-                field.value = value;
-                generated.set(field, value);
-            }
-            status.textContent = partial && city.value
-                ? city.value + ' · Confira o endereço e complete os campos em branco.'
-                : 'Confira o endereço e informe o número da casa.';
-        } catch {
-            if (pending === controller && cep.value) status.textContent = 'Busca indisponível. Preencha o endereço manualmente.';
-        } finally {
-            clearTimeout(timeout);
-            if (pending === controller) pending = null;
-        }
-    }
-    cep.addEventListener('input', lookup);
-    cep.addEventListener('change', lookup);
-    if (lastCep.length === 8 && !city.value.trim()) lookup();
-});
+document.querySelectorAll('input[name="cep"]').forEach(cep => initCep(cep));
 
 const get = id => document.getElementById(id);
 if (get('registration-sheet')) {
