@@ -54,6 +54,8 @@ if (app()->environment(['local', 'testing', 'production'])) {
             Route::get('/{task}/arquivos/{event}', 'download')->whereNumber('event')->name('download');
         });
         Route::middleware('can:manage-finance')->name('finance.')->group(function () {
+            Route::get('/financeiro/equipes', [RegistrationPaymentController::class, 'teams'])->name('teams');
+            Route::post('/edicoes/{camp}/pagamentos-equipe', [RegistrationPaymentController::class, 'batch'])->name('teams.batch');
             Route::get('/financeiro/fichas', [RegistrationPaymentController::class, 'index'])->name('fees');
             Route::put('/edicoes/{camp}/valores', [RegistrationPaymentController::class, 'update'])->name('fees.update');
             Route::post('/edicoes/{camp}/fichas/{registration}/pagamentos', [RegistrationPaymentController::class, 'store'])->scopeBindings()->name('fees.store');

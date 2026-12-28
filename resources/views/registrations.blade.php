@@ -7,6 +7,9 @@
             @endcan
             @if(auth()->user()->can('manage-finance'))
                 <a class="dash-link print:hidden" href="{{ route('finance.fees',['edicao'=>$camp->id]) }}">Pagamentos das fichas</a>
+                @if(($type??null)==='servo')
+                    <a class="dash-link print:hidden" href="{{ route('finance.teams',['edicao'=>$camp->id,'equipe'=>request('equipe')]) }}">Pagamentos por equipe</a>
+                @endif
             @endif
             @can('create-registration')
             <a class="inline-flex items-center gap-2 rounded-xl border border-forest px-5 py-3 text-sm font-semibold hover:bg-white" href="{{ route('registrations.form',['edicao'=>$camp->id,'tipo'=>'servo']) }}"><x-icon name="plus"/> Novo servo</a>

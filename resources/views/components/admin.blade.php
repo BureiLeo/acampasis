@@ -52,7 +52,8 @@
         @endcan
         <a class="nav-item" href="{{ route('tasks.index') }}" @if(request()->routeIs('tasks.*')) aria-current="page" @endif><x-icon name="check"/> Tarefas</a>
         @can('manage-finance')
-            <a class="nav-item" href="{{ route('finance.index') }}" @if(request()->routeIs('finance.*')) aria-current="page" @endif><x-icon name="wallet"/> Financeiro</a>
+            <a class="nav-item" href="{{ route('finance.index') }}" @if(request()->routeIs('finance.*') && !request()->routeIs('finance.teams')) aria-current="page" @endif><x-icon name="wallet"/> Financeiro</a>
+            <a class="nav-item" href="{{ route('finance.teams') }}" @if(request()->routeIs('finance.teams')) aria-current="page" @endif><x-icon name="check"/> Pagamentos por equipe</a>
         @endcan
         @can('manage-users')
             <a class="nav-item" href="{{ route('activity.index') }}" @if(request()->routeIs('activity.index')) aria-current="page" @endif>

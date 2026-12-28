@@ -77,7 +77,7 @@ class ActivityLog
             $action = match ($request->route()?->getName()) {
                 'shirts.update' => $model->shirt_delivered_at ? 'Camiseta entregue' : 'Entrega de camiseta desfeita',
                 'quadrant.update' => 'Tribo alterada',
-                'finance.fees.store' => 'Valor da ficha fixado',
+                'finance.fees.store', 'finance.teams.batch' => 'Valor da ficha fixado',
                 'invite.submit' => 'Inscrição pelo link',
                 default => $action,
             };

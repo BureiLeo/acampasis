@@ -1,6 +1,7 @@
 <x-admin>
     @php($money = fn($cents) => number_format($cents/100,2,',','.'))
     <a class="dash-link" href="{{ route('finance.index',['edicao'=>$camp->id]) }}">← Financeiro</a>
+    <a class="dash-link ml-4" href="{{ route('finance.teams',['edicao'=>$camp->id]) }}">Pagamentos por equipe →</a>
     <div class="my-5 flex flex-wrap items-center justify-between gap-3">
         <h1 class="text-3xl font-semibold tracking-tight">Pagamentos das fichas</h1>
         <form action="{{ route('finance.fees') }}">
