@@ -56,6 +56,7 @@ class RegistrationRequest extends FormRequest
     public function rules(): array
     {
         $registration = $this->route('registration');
+        $addressRequirement = $this->routeIs('invite.submit') ? 'required' : 'nullable';
         $rules = [
             'camp_id' => ['required', 'integer', Rule::exists('camps', 'id')->whereNull('deleted_at')],
             'profile' => ['required', Rule::in(['servo', 'campista'])],
@@ -69,10 +70,10 @@ class RegistrationRequest extends FormRequest
             'shirt' => ['required', Rule::in(Registration::SIZES)],
             'shirt_notes' => ['required_if:shirt,Outro', 'nullable', 'string', 'max:180'],
             'cpf' => ['bail', 'required', 'string', $this->validateCpf(...)],
-            'cep' => ['nullable', 'string', 'regex:/^[0-9]{5}-?[0-9]{3}$/D'],
+            'cep' => [$addressRequirement, 'string', 'regex:/^[0-9]{5}-?[0-9]{3}$/D'],
             'house_number' => 'required|string|max:30',
             'neighborhood' => 'required|string|max:180',
-            'complement' => 'nullable|string|max:180',
+            'complement' => [$addressRequirement, 'string', 'max:180'],
             'city' => 'required|string|max:180',
             'address' => 'required|string|max:180',
         ];
@@ -156,7 +157,7 @@ class RegistrationRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['cep.regex' => 'Digite um CEP de oito números ou deixe o CEP em branco para preencher manualmente.', 'previous_camp.required' => 'Informe qual foi seu acampamento.', 'previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
+        return ['complement.required' => 'Informe o complemento ou escreva “Sem complemento”.', 'cep.regex' => 'Digite um CEP com oito números.', 'previous_camp.required' => 'Informe qual foi seu acampamento.', 'previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
     }
 
     public function attributes(): array

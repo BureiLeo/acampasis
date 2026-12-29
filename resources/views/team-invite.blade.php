@@ -57,6 +57,7 @@
     @else
         <form method="post" action="{{ route('invite.submit',[$camp,$token]) }}" class="mt-5 grid gap-4" autocomplete="off">
             @csrf
+            <p class="text-sm font-semibold">Todos os campos exibidos são obrigatórios.</p>
             <input type="hidden" name="submission" value="{{ $values['submission']??Str::uuid() }}">
             @if($errors->any())
                 <div class="rounded-xl bg-red-50 p-4 text-sm text-red-900" role="alert">
