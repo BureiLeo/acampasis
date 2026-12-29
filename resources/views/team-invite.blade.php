@@ -3,7 +3,40 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Inscrição · {{ $camp->name }}</title>
+    @php
+        $title = 'Inscrição · '.$camp->name;
+        $profile = match ($kind) {
+            'campista' => 'campista',
+            'coordenador' => 'coordenador de equipe',
+            default => 'servo',
+        };
+        $description = Str::limit("Preencha a ficha de inscrição de {$profile} para o {$camp->name} no AcampaSis.", 159, '…');
+        $canonical = route('invite.show', [$camp, $token]);
+        $image = asset('inscricoes.png');
+        $alt = 'Ficha de inscrição do AcampaSis com uma barraca laranja entre pinheiros e montanhas.';
+    @endphp
+    <title>{{ $title }}</title>
+    <meta name="description" content="{{ $description }}">
+    <link rel="canonical" href="{{ $canonical }}">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="AcampaSis">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="{{ $title }}">
+    <meta property="og:description" content="{{ $description }}">
+    <meta property="og:url" content="{{ $canonical }}">
+    <meta property="og:image" content="{{ $image }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="{{ $alt }}">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $title }}">
+    <meta name="twitter:description" content="{{ $description }}">
+    <meta name="twitter:image" content="{{ $image }}">
+    <meta name="twitter:image:alt" content="{{ $alt }}">
+
     @vite(['resources/css/app.css','resources/js/app.js'])
     @fonts
 </head>
