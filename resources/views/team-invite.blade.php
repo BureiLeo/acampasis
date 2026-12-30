@@ -55,9 +55,9 @@
             <p class="mt-2">Se já havia uma inscrição com esse CPF, ela foi mantida. Para corrigir dados ou mudar de função, fale com a Secretaria.</p>
         </section>
     @else
-        <form method="post" action="{{ route('invite.submit',[$camp,$token]) }}" class="mt-5 grid gap-4" autocomplete="off">
+        <form @unless($camper) data-worker-invite @endunless method="post" action="{{ route('invite.submit',[$camp,$token]) }}" class="mt-5 grid gap-4" autocomplete="off">
             @csrf
-            <p class="text-sm font-semibold">Todos os campos exibidos são obrigatórios.</p>
+            <p class="text-sm font-semibold">* Campo obrigatório. Preencha todos os campos exibidos.</p>
             <input type="hidden" name="submission" value="{{ $values['submission']??Str::uuid() }}">
             @if($errors->any())
                 <div class="rounded-xl bg-red-50 p-4 text-sm text-red-900" role="alert">
@@ -65,34 +65,16 @@
                 </div>
             @endif
             <section class="dash-panel grid gap-4 sm:grid-cols-2">
-                <h2 class="sm:col-span-2">{{ $camper?'Camiseta':'Equipe e camiseta' }}</h2>
-                @unless($camper)
-                <label>Equipe em que vai servir
-                    <select class="finance-select" name="team" required>
-                        <option value="">Selecione a equipe</option>
-                        @foreach(\App\Models\Registration::TEAMS as $team)<option @selected(($values['team']??'')===$team)>{{ $team }}</option>@endforeach
-                    </select>
-                </label>
-                @endunless
-                <label class="{{ $camper?'sm:col-span-2':'' }}">Tamanho da camiseta
-                    <select class="finance-select" name="shirt" data-followup="shirt_notes" required>
-                        <option value="">Selecione o tamanho</option>
-                        @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values['shirt']??'')===$size)>{{ $size }}</option>@endforeach
-                    </select>
-                </label>
-                <label class="sm:col-span-2">Se escolheu Outro, informe o tamanho<input name="shirt_notes" maxlength="180" value="{{ $values['shirt_notes']??'' }}"></label>
-            </section>
-            <section class="dash-panel grid gap-4 sm:grid-cols-2">
-                <h2 class="sm:col-span-2">Seus dados</h2>
+                <h2 class="sm:col-span-2">{{ $camper?'Seus dados':'01 · Dados pessoais' }}</h2>
                 @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento (DD/MM/AAAA)','text'],'cpf'=>['CPF','text']]+($camper?[
                     'phone'=>['Telefone pessoal','tel'],
                     'community'=>['Paróquia','text'],
                     'favorite_food'=>['Comida favorita','text'],
                     'emergency_name'=>['Nome do contato de emergência','text'],
                     'emergency_phone'=>['Telefone de emergência','tel'],
-                ]:['sex'=>['Sexo','text'],'phone'=>['Telefone de contato','tel'],'external_phone'=>['Telefone para contato externo','tel']]))
+                ]:['sex'=>['Sexo','text'],'phone'=>['Telefone de contato','tel'],'community'=>['Paróquia ou comunidade','text']]))
                 @foreach($fields as $key=>[$label,$type])
-                    <label class="{{ in_array($key,['name','sex'])?'sm:col-span-2':'' }}">{{ $label }}
+                    <label class="{{ in_array($key,['name','sex'])?'sm:col-span-2':'' }}">{{ $label }} *
                         @if($key==='sex')
                             <select name="sex" class="finance-select" required>
                                 <option value="">Selecione</option>
@@ -113,14 +95,45 @@
                 <h2 class="sm:col-span-2">Endereço</h2>
                 <x-registration-address :values="$values" external />
             </section>
-            <section class="dash-panel grid gap-4">
+            <section class="dash-panel grid gap-4 sm:grid-cols-2">
+                <h2 class="sm:col-span-2">{{ $camper?'Camiseta':'02 · Equipe e camiseta' }}</h2>
                 @unless($camper)
-                    <h2>Campista</h2>
-                    <label>Qual foi seu acampamento?
-                        <input name="previous_camp" value="{{ $values['previous_camp']??'' }}" maxlength="180" required>
-                    </label>
-                    <x-service-history :values="$values" />
+                <label>Equipe em que vai servir *
+                    <select class="finance-select" name="team" required>
+                        <option value="">Selecione a equipe</option>
+                        @foreach(\App\Models\Registration::TEAMS as $team)<option @selected(($values['team']??'')===$team)>{{ $team }}</option>@endforeach
+                    </select>
+                </label>
                 @endunless
+                <label class="{{ $camper?'sm:col-span-2':'' }}">Tamanho da camiseta *
+                    <select class="finance-select" name="shirt" data-followup="shirt_notes" required>
+                        <option value="">Selecione o tamanho</option>
+                        @foreach(\App\Models\Registration::SIZES as $size)<option @selected(($values['shirt']??'')===$size)>{{ $size }}</option>@endforeach
+                    </select>
+                </label>
+                <label class="sm:col-span-2">Se escolheu Outro, informe o tamanho *<input name="shirt_notes" maxlength="180" value="{{ $values['shirt_notes']??'' }}"></label>
+                @unless($camper)
+                    <div class="grid gap-4 sm:col-span-2">
+                        <h2>Campista</h2>
+                        <label>Qual foi seu acampamento? *
+                            <input name="previous_camp" value="{{ $values['previous_camp']??'' }}" maxlength="180" required>
+                        </label>
+                        <x-service-history :values="$values" checklist />
+                    </div>
+                @endunless
+            </section>
+            @unless($camper)
+                <section class="dash-panel grid gap-4 sm:grid-cols-2">
+                    <h2 class="sm:col-span-2">03 · Contato de emergência</h2>
+                    <label>Nome do contato de emergência *
+                        <input required name="emergency_name" maxlength="180" value="{{ $values['emergency_name']??'' }}">
+                    </label>
+                    <label>Telefone de emergência *
+                        <input required type="tel" name="emergency_phone" data-mask="phone" placeholder="(00) 00000-0000" value="{{ $values['emergency_phone']??'' }}">
+                    </label>
+                </section>
+            @endunless
+            <section class="dash-panel grid gap-4">
                 <h2>Saúde e alimentação</h2>
                 <p class="text-sm text-muted">A equipe usará essas respostas para organizar as refeições e os cuidados durante o acampamento.</p>
                 @foreach(\App\Http\Requests\RegistrationRequest::HEALTH as $field=>[$question,$prompt])

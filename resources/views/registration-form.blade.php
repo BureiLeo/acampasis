@@ -72,7 +72,7 @@
                                 @endif
                                 @if($key==='previous_teams')
                                     <div class="sm:col-span-6" style="--span:6">
-                                        <x-service-history :values="$values" />
+                                        <x-service-history :values="$values" :checklist="$checklist" />
                                     </div>
                                     @continue
                                 @endif
@@ -88,7 +88,7 @@
                                 @endif
                                 <label class="{{ [1=>'sm:col-span-1',2=>'sm:col-span-2',3=>'sm:col-span-3',4=>'sm:col-span-4',6=>'sm:col-span-6'][$width] }}" style="--span:{{ $width }}">
                                     @php($common = in_array($key,\App\Http\Requests\RegistrationRequest::COMMON,true))
-                                    @php($mandatory = $common || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
+                                    @php($mandatory = $common || ($checklist && in_array($key,\App\Http\Requests\RegistrationRequest::TEAM_CONTACT,true)) || in_array($key,\App\Http\Requests\RegistrationRequest::WORKERS,true))
                                     @php($camperRequired = $common || in_array($key,\App\Http\Requests\RegistrationRequest::CAMPERS,true))
                                     {{ $label }} @if($mandatory)<span data-profile="servo" class="text-red-700" aria-hidden="true">*</span>@endif
                                     @if($camperRequired)<span data-profile="campista" class="text-red-700" aria-hidden="true">*</span>@endif

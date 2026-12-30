@@ -10,7 +10,7 @@
         </select>
         <span class="sheet-value hidden"></span>
     </label>
-    <label>{{ $prompt }}
+    <label>{{ $prompt }} *
         <input name="{{ $field }}" value="{{ $values[$field]??'' }}" maxlength="{{ $field==='separate_from'?2000:180 }}">
         <span class="sheet-value hidden"></span>
     </label>

@@ -41,7 +41,36 @@ document.querySelectorAll('input[data-mask]').forEach(field => {
     field.addEventListener('input', () => formatRegistrationField(field));
 });
 
+document.querySelector('[data-worker-invite]')?.addEventListener('change', event => {
+    const field = event.target;
+    if (field.type !== 'text' || field.dataset.mask || field.name === 'cep') return;
+    let value = field.value.toLocaleLowerCase('pt-BR');
+    if (['name', 'emergency_name'].includes(field.name)) {
+        value = value.replace(/\p{L}+/gu, (word, offset) =>
+            offset && ['da', 'de', 'do', 'das', 'dos', 'e'].includes(word)
+                ? word : word[0].toUpperCase() + word.slice(1));
+    } else if (field.name === 'city') {
+        value = value.replace(/\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)$/u, uf => uf.toUpperCase());
+    }
+    field.value = value;
+});
+
+function syncTeamHistory() {
+    const choice = document.querySelector('[data-team-history]');
+    if (!choice) return;
+    const group = choice.form.querySelector('[data-previous-teams]');
+    const active = choice.value === 'sim' && !choice.disabled;
+    group.hidden = group.disabled = !active;
+    const checked = Array.from(group.querySelectorAll('input:checked'));
+    group.querySelector('input').required = active && !checked.length;
+    group.querySelector('[data-teams-print]').textContent = checked.map(box => box.value).join(', ');
+}
+
+document.querySelectorAll('[data-team-history], [data-previous-teams]').forEach(field => field.addEventListener('change', syncTeamHistory));
+window.addEventListener('pageshow', syncTeamHistory);
+
 function syncQuestions() {
+    syncTeamHistory();
     document.querySelectorAll('[data-followup]').forEach(choice => {
         const details = choice.form.elements.namedItem(choice.dataset.followup);
         const show = choice.value === (choice.name === 'shirt' ? 'Outro' : 'sim');
@@ -64,7 +93,10 @@ if (get('registration-sheet')) {
     const fields = get('sheet-fields');
     get('clear-registration')?.addEventListener('click', () => {
         if (!confirm('Limpar todos os campos preenchidos?')) return;
-        fields.querySelectorAll('article input,article select').forEach(field => field.value = '');
+        fields.querySelectorAll('article input,article select').forEach(field => {
+            if (field.type === 'checkbox') field.checked = false;
+            else field.value = '';
+        });
         syncProfile();
     });
     const servant = document.querySelector('input[name="profile"][value="servo"]');
@@ -102,6 +134,7 @@ if (get('registration-sheet')) {
     window.addEventListener('beforeprint', () => {
         updateTitle();
         fields.querySelectorAll('article input,article select').forEach(field => {
+            if (field.type === 'checkbox') return;
             field.nextElementSibling.textContent = field.disabled ? '' : field.name === 'coordinator' || (field.name.startsWith('has_') && field.value) ? field.selectedOptions[0].textContent : field.type === 'date'
                 ? field.value.split('-').reverse().join('/') : field.value;
         });

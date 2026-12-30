@@ -23,6 +23,8 @@ class RegistrationRequest extends FormRequest
 
     public const WORKERS = ['previous_camp', 'sex', 'external_phone', 'team', 'has_previous_teams', 'previous_teams', 'has_returned'];
 
+    public const TEAM_CONTACT = ['community', 'emergency_name', 'emergency_phone'];
+
     public const CAMPERS = ['community', 'favorite_food', 'emergency_name', 'emergency_phone'];
 
     public function authorize(): bool
@@ -44,13 +46,39 @@ class RegistrationRequest extends FormRequest
             $kind = DB::table('team_invites')->where('camp_id', $this->route('camp')->id)->where('token', $this->route('token'))->value('kind');
             abort_unless(isset(Registration::INVITES[$kind]), 404);
             $camper = $kind === 'campista';
+            $workerFields = array_diff(self::WORKERS, ['external_phone']);
             $health = [];
             foreach (array_keys(self::HEALTH) as $field) {
                 array_push($health, $field, 'has_'.$field);
             }
-            $this->replace($this->only([...$health, ...self::COMMON, 'cep', 'complement', 'shirt_notes', 'submission', ...($camper ? [...self::CAMPERS, 'has_contacts', 'separate_from'] : self::WORKERS)]));
+            $this->replace($this->only([...$health, ...self::COMMON, 'cep', 'complement', 'shirt_notes', 'submission', ...($camper ? [...self::CAMPERS, 'has_contacts', 'separate_from'] : [...$workerFields, ...self::TEAM_CONTACT])]));
+            if (! $camper) {
+                $this->normalizeWorkerText();
+            }
             $this->merge(['camp_id' => $this->route('camp')->id, 'profile' => $camper ? 'campista' : 'servo', 'registered_on' => today()->toDateString(), 'number' => null, 'checked_by' => null]);
         }
+    }
+
+    private function normalizeWorkerText(): void
+    {
+        $text = $this->only(['name', 'emergency_name', 'community', 'previous_camp', 'city', 'address', 'house_number', 'neighborhood', 'complement', 'shirt_notes', ...array_keys(self::HEALTH)]);
+        foreach ($text as $field => $value) {
+            if (! is_string($value)) {
+                continue;
+            }
+            $value = mb_strtolower($value);
+            if (in_array($field, ['name', 'emergency_name'], true)) {
+                $value = preg_replace_callback('/\p{L}+/u', static function (array $match): string {
+                    return in_array($match[0], ['da', 'de', 'do', 'das', 'dos', 'e'], true)
+                        ? $match[0] : mb_convert_case($match[0], MB_CASE_TITLE);
+                }, $value);
+                $value = mb_strtoupper(mb_substr($value, 0, 1)).mb_substr($value, 1);
+            } elseif ($field === 'city') {
+                $value = preg_replace_callback('/\b(ac|al|ap|am|ba|ce|df|es|go|ma|mt|ms|mg|pa|pb|pr|pe|pi|rj|rn|rs|ro|rr|sc|sp|se|to)$/u', static fn (array $match): string => strtoupper($match[0]), $value);
+            }
+            $text[$field] = $value;
+        }
+        $this->merge($text);
     }
 
     public function rules(): array
@@ -86,7 +114,13 @@ class RegistrationRequest extends FormRequest
         }
         $optional = ['badge', 'community', 'emergency_name', 'relationship', 'guardian', 'care', 'number'];
         if ($this->input('profile') === 'servo') {
-            $rules['external_phone'] = $rules['phone'];
+            $checklist = $this->routeIs('invite.submit') || $registration?->usesTeamChecklist();
+            if ($checklist) {
+                $rules['emergency_phone'] = $rules['phone'];
+                $rules['community'] = $rules['emergency_name'] = 'required|string|max:180';
+            } else {
+                $rules['external_phone'] = $rules['phone'];
+            }
             $rules['sex'] = ['required', Rule::in(['Masculino', 'Feminino'])];
             $teams = Registration::TEAMS;
             if ($registration && isset($registration->details['team'])) {
@@ -97,7 +131,12 @@ class RegistrationRequest extends FormRequest
                 $rules['coordinator'] = 'sometimes|boolean';
             }
             $rules['has_previous_teams'] = ['required', Rule::in(['sim', 'nao'])];
-            $rules['previous_teams'] = ['exclude_unless:has_previous_teams,sim', 'required', 'string', 'max:180', 'regex:/\p{L}/u'];
+            if ($checklist) {
+                $rules['previous_teams'] = ['exclude_unless:has_previous_teams,sim', 'required', 'array', 'list', 'min:1', 'max:'.count(Registration::TEAMS)];
+                $rules['previous_teams.*'] = ['exclude_unless:has_previous_teams,sim', 'string', 'distinct', Rule::in(Registration::TEAMS)];
+            } else {
+                $rules['previous_teams'] = ['exclude_unless:has_previous_teams,sim', 'required', 'string', 'max:180', 'regex:/\p{L}/u'];
+            }
             $rules['has_returned'] = ['required', Rule::in(['sim', 'nao'])];
             $rules['previous_camp'] = 'required|string|max:180';
             array_push($optional, 'preferred_team', 'availability', 'checked_by');
@@ -106,7 +145,7 @@ class RegistrationRequest extends FormRequest
             $rules['separate_from'] = ['nullable', 'string', 'max:2000'];
         }
         foreach ($optional as $key) {
-            $rules[$key] = 'nullable|string|max:180';
+            $rules[$key] ??= 'nullable|string|max:180';
         }
 
         foreach (array_keys(self::HEALTH) as $field) {
@@ -157,7 +196,7 @@ class RegistrationRequest extends FormRequest
 
     public function messages(): array
     {
-        return ['complement.required' => 'Informe o complemento ou escreva “Sem complemento”.', 'cep.regex' => 'Digite um CEP com oito números.', 'previous_camp.required' => 'Informe qual foi seu acampamento.', 'previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
+        return ['previous_teams.array' => 'Marque as equipes em que você já serviu.', 'previous_teams.*.distinct' => 'Marque cada equipe apenas uma vez.', 'previous_teams.*.in' => 'Escolha as equipes da lista.', 'complement.required' => 'Informe o complemento ou escreva “Sem complemento”.', 'cep.regex' => 'Digite um CEP com oito números.', 'previous_camp.required' => 'Informe qual foi seu acampamento.', 'previous_teams.required' => 'Informe as equipes em que você já serviu.', 'previous_teams.regex' => 'Informe os nomes das equipes em que você já serviu.', 'has_previous_teams.required' => 'Informe se você já serviu em algum acampamento.', 'has_returned.required' => 'Informe se você já fez o Retorno.', 'birth_date.date_format' => 'Informe uma data de nascimento válida no formato DD/MM/AAAA.', 'separate_from.regex' => 'Informe o nome do parente ou amigo.', 'required' => 'Preencha o campo :attribute.', 'required_if' => 'Preencha o campo :attribute.', 'email' => 'Confira o e-mail.', 'date_format' => 'Confira a data informada.', 'before_or_equal' => 'A data de nascimento não pode estar no futuro.', 'camp_id.*' => 'Selecione uma edição disponível.', 'in' => 'Confira a opção selecionada.', 'max' => 'O campo :attribute ultrapassou o limite de caracteres.'];
     }
 
     public function attributes(): array
@@ -174,6 +213,9 @@ class RegistrationRequest extends FormRequest
     {
         $draft = collect($this->only(array_keys($this->rules())))->filter(fn ($value) => is_scalar($value) || is_null($value))->all();
         $registration = $this->route('registration');
+        if ($this->input('has_previous_teams') === 'sim' && is_array($this->input('previous_teams')) && ($this->routeIs('invite.submit') || $registration?->usesTeamChecklist())) {
+            $draft['previous_teams'] = array_values(array_filter(Registration::TEAMS, fn (string $team): bool => in_array($team, $this->input('previous_teams'), true)));
+        }
         if ($this->routeIs('invite.submit')) {
             $token = $this->route('token');
 

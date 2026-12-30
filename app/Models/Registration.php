@@ -25,6 +25,11 @@ class Registration extends Model
 
     protected $hidden = ['details', 'cpf_hash', 'submission'];
 
+    public function usesTeamChecklist(): bool
+    {
+        return $this->profile === 'servo' && $this->self_registered && isset($this->details['emergency_phone']) && ! isset($this->details['external_phone']);
+    }
+
     public function tribeColor(): ?string
     {
         $color = $this->profile === 'campista' ? ($this->details['tribe'] ?? null) : null;

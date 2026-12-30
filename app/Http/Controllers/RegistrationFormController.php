@@ -187,7 +187,13 @@ class RegistrationFormController extends Controller
             ],
         ];
 
-        return view('registration-form', compact('camps', 'camp', 'role', 'sections', 'registration', 'values'));
+        $checklist = $registration?->usesTeamChecklist() ?? false;
+        if ($checklist) {
+            unset($sections['Participação como servo']['external_phone'], $sections['Participação como servo']['preferred_team'],
+                $sections['Contato de emergência']['guardian'], $sections['Contato de emergência']['guardian_phone']);
+        }
+
+        return view('registration-form', compact('camps', 'camp', 'role', 'sections', 'registration', 'values', 'checklist'));
     }
 
     public function save(RegistrationRequest $request, ?Camp $camp = null, ?Registration $registration = null): RedirectResponse
