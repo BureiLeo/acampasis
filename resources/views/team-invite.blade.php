@@ -57,7 +57,7 @@
     @else
         <form @unless($camper) data-worker-invite @endunless method="post" action="{{ route('invite.submit',[$camp,$token]) }}" class="mt-5 grid gap-4" autocomplete="off">
             @csrf
-            <p class="text-sm font-semibold">* Campo obrigatório. Preencha todos os campos exibidos.</p>
+            <p class="text-sm font-semibold">Os campos com * são obrigatórios.</p>
             <input type="hidden" name="submission" value="{{ $values['submission']??Str::uuid() }}">
             @if($errors->any())
                 <div class="rounded-xl bg-red-50 p-4 text-sm text-red-900" role="alert">
@@ -65,7 +65,7 @@
                 </div>
             @endif
             <section class="dash-panel grid gap-4 sm:grid-cols-2">
-                <h2 class="sm:col-span-2">{{ $camper?'Seus dados':'01 · Dados pessoais' }}</h2>
+                <h2 class="sm:col-span-2">{{ $camper?'Seus dados':'Dados pessoais' }}</h2>
                 @php($fields=['name'=>['Nome completo','text'],'birth_date'=>['Data de nascimento (DD/MM/AAAA)','text'],'cpf'=>['CPF','text']]+($camper?[
                     'phone'=>['Telefone pessoal','tel'],
                     'community'=>['Paróquia','text'],
@@ -96,7 +96,7 @@
                 <x-registration-address :values="$values" external />
             </section>
             <section class="dash-panel grid gap-4 sm:grid-cols-2">
-                <h2 class="sm:col-span-2">{{ $camper?'Camiseta':'02 · Equipe e camiseta' }}</h2>
+                <h2 class="sm:col-span-2">{{ $camper?'Camiseta':'Equipe e camiseta' }}</h2>
                 @unless($camper)
                 <label>Equipe em que vai servir *
                     <select class="finance-select" name="team" required>
@@ -124,7 +124,7 @@
             </section>
             @unless($camper)
                 <section class="dash-panel grid gap-4 sm:grid-cols-2">
-                    <h2 class="sm:col-span-2">03 · Contato de emergência</h2>
+                    <h2 class="sm:col-span-2">Contato de emergência</h2>
                     <label>Nome do contato de emergência *
                         <input required name="emergency_name" maxlength="180" value="{{ $values['emergency_name']??'' }}">
                     </label>
